@@ -11,6 +11,8 @@ const homeBtn = document.getElementById("homeBtn");
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+const pumpStatus = document.getElementById("pumpStatus");
+
 // Vehicle settings
 const player = {
     x: 400,
@@ -33,15 +35,16 @@ const keys = {
 let gameRunning = false;
 let animationId = null;
 
-// Screw pump settings
+// Pump settings
 const pump = {
     x: 570,
     y: 285,
-    width: 190,
-    height: 65,
-    angle: -0.45
+    angle: -0.45,
+    rotation: 0,
+    rotationSpeed: 0.035
 };
 
+// Keyboard events
 document.addEventListener("keydown", function(event) {
     if (event.key in keys) {
         event.preventDefault();
@@ -103,7 +106,7 @@ function resetPlayer() {
     player.velocityY = 0;
 }
 
-// Draw mine environment
+// Draw mine
 function drawMine() {
     ctx.clearRect(0, 0, 800, 500);
 
@@ -149,10 +152,7 @@ function drawMine() {
     drawCrystal(700, 200);
     drawCrystal(350, 100);
 
-    // Water collection area
     drawWaterTank();
-
-    // Screw pump
     drawScrewPump();
 }
 
@@ -180,7 +180,7 @@ function drawCrystal(x, y) {
     ctx.fill();
 }
 
-// Draw water collection tank
+// Water tank
 function drawWaterTank() {
     ctx.fillStyle = "#263b49";
     ctx.fillRect(485, 350, 130, 75);
@@ -197,7 +197,7 @@ function drawWaterTank() {
     ctx.fillText("WATER TANK", 505, 445);
 }
 
-// Draw Archimedes screw pump
+// Draw rotating screw pump
 function drawScrewPump() {
     ctx.save();
 
@@ -206,14 +206,14 @@ function drawScrewPump() {
     ctx.fillRect(520, 235, 12, 120);
     ctx.fillRect(690, 175, 12, 130);
 
-    // Pump body
+    // Pump rotation
     ctx.translate(pump.x, pump.y);
     ctx.rotate(pump.angle);
 
+    // Outer pipe
     ctx.fillStyle = "#35434c";
     ctx.fillRect(-95, -28, 190, 56);
 
-    // Outer pipe
     ctx.strokeStyle = "#b4c2cc";
     ctx.lineWidth = 5;
     ctx.strokeRect(-95, -28, 190, 56);
@@ -222,18 +222,31 @@ function drawScrewPump() {
     ctx.fillStyle = "#e1a84a";
     ctx.fillRect(-90, -5, 180, 10);
 
-    // Spiral blades
+    // Rotating spiral blades
     ctx.strokeStyle = "#e6b75a";
     ctx.lineWidth = 7;
 
     for (let x = -80; x <= 80; x += 25) {
         ctx.beginPath();
-        ctx.ellipse(x, 0, 15, 25, 0, 0, Math.PI * 2);
+
+        const bladeAngle = pump.rotation;
+
+        ctx.ellipse(
+            x,
+            0,
+            15,
+            25,
+            bladeAngle,
+            0,
+            Math.PI * 2
+        );
+
         ctx.stroke();
     }
 
     // End caps
     ctx.fillStyle = "#c3d0d8";
+
     ctx.beginPath();
     ctx.arc(-95, 0, 12, 0, Math.PI * 2);
     ctx.fill();
@@ -272,7 +285,7 @@ function drawVehicle(x, y) {
     ctx.fillText("CA-01", x - 15, y - 5);
 }
 
-// Draw wheels
+// Wheels
 function drawWheel(x, y) {
     ctx.fillStyle = "#111111";
     ctx.beginPath();
@@ -319,7 +332,6 @@ function updatePlayer() {
     player.x += player.velocityX;
     player.y += player.velocityY;
 
-    // Boundaries
     if (player.x < 80 || player.x > 720) {
         player.x = Math.max(80, Math.min(720, player.x));
         player.velocityX = 0;
@@ -331,6 +343,15 @@ function updatePlayer() {
     }
 }
 
+// Update pump rotation
+function updatePump() {
+    pump.rotation += pump.rotationSpeed;
+
+    if (pump.rotation >= Math.PI * 2) {
+        pump.rotation = 0;
+    }
+}
+
 // Main game loop
 function gameLoop() {
     if (!gameRunning) {
@@ -339,6 +360,8 @@ function gameLoop() {
     }
 
     updatePlayer();
+    updatePump();
+
     drawMine();
     drawVehicle(player.x, player.y);
 

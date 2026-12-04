@@ -84,3 +84,8 @@ canvas {
     color: #00d9ff;
     font-size: 14px;
 }
+
+#pumpStatus {
+    color: #7dff9b;
+    font-weight: bold;
+}
