@@ -4,12 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>Cobalt Archimedes</title>
+
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
 
-    <div class="home-screen">
+    <!-- HOME SCREEN -->
+    <div class="home-screen" id="homeScreen">
 
         <h1>COBALT ARCHIMEDES</h1>
 
@@ -18,8 +22,15 @@
         </p>
 
         <div class="menu-buttons">
-            <button id="startBtn">START GAME</button>
-            <button id="instructionBtn">INSTRUCTIONS</button>
+
+            <button id="startBtn">
+                START GAME
+            </button>
+
+            <button id="instructionBtn">
+                INSTRUCTIONS
+            </button>
+
         </div>
 
         <div id="message">
@@ -27,16 +38,46 @@
         </div>
 
         <div id="instructions" class="hidden">
+
             <h2>HOW TO PLAY</h2>
+
             <p>Use Arrow Keys to move your vehicle.</p>
             <p>Rotate screw pumps to lift water.</p>
             <p>Collect water and deliver it to the upper cistern.</p>
             <p>Avoid dangerous mine obstacles.</p>
+
             <button id="backBtn">BACK</button>
+
         </div>
 
     </div>
 
+
+    <!-- GAME SCREEN -->
+    <div class="game-screen hidden" id="gameScreen">
+
+        <h2>COBALT MINE - LEVEL 1</h2>
+
+        <div class="game-info">
+
+            <span>LEVEL: 1</span>
+            <span>MISSION: Explore the Mine</span>
+
+        </div>
+
+        <canvas id="gameCanvas"
+                width="800"
+                height="500">
+        </canvas>
+
+        <button id="homeBtn">
+            BACK TO HOME
+        </button>
+
+    </div>
+
+
     <script src="script.js"></script>
+
 </body>
 </html>

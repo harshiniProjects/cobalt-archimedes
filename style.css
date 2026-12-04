@@ -6,92 +6,197 @@
 }
 
 body {
-    background: linear-gradient(135deg, #07131c, #142b38, #061018);
+    background: linear-gradient(
+        135deg,
+        #07131c,
+        #142b38,
+        #061018
+    );
+
     color: white;
     font-family: Arial, sans-serif;
+
     min-height: 100vh;
+
     display: flex;
     justify-content: center;
     align-items: center;
+
+    padding: 20px;
 }
 
-.home-screen {
+/* HOME AND GAME SCREEN */
+
+.home-screen,
+.game-screen {
+
     text-align: center;
-    padding: 40px 20px;
-    width: 90%;
-    max-width: 700px;
+
+    padding: 30px 20px;
+
+    width: 95%;
+    max-width: 900px;
+
     border: 2px solid #00bcd4;
     border-radius: 15px;
-    background: rgba(5, 20, 30, 0.9);
+
+    background: rgba(5, 20, 30, 0.95);
+
     box-shadow: 0 0 25px #007c91;
 }
 
+/* TITLE */
+
 h1 {
     color: #00e5ff;
+
     font-size: 42px;
+
     margin-bottom: 20px;
+
     text-shadow: 0 0 15px #00bcd4;
 }
 
 .subtitle {
     color: #b0bec5;
+
     font-size: 18px;
+
     margin-bottom: 40px;
 }
 
+/* BUTTONS */
+
 .menu-buttons {
     display: flex;
+
     justify-content: center;
+
     gap: 20px;
+
     flex-wrap: wrap;
 }
 
 button {
     padding: 14px 25px;
+
     background: #008fa3;
+
     color: white;
+
     border: 2px solid #00e5ff;
+
     border-radius: 8px;
+
     font-size: 16px;
+
     cursor: pointer;
+
+    margin: 10px;
+
     transition: 0.3s;
 }
 
 button:hover {
     background: #00bcd4;
+
     color: #061018;
+
     transform: scale(1.05);
 }
 
+/* MESSAGE */
+
 #message {
     margin-top: 35px;
+
     color: #80deea;
-    font-size: 17px;
 }
 
+/* INSTRUCTIONS */
+
 #instructions {
+
     margin-top: 25px;
+
     padding: 20px;
+
     border: 1px solid #00bcd4;
+
     border-radius: 10px;
+
     line-height: 2;
 }
 
 #instructions h2 {
     color: #00e5ff;
-    margin-bottom: 10px;
 }
+
+/* HIDE ELEMENT */
 
 .hidden {
-    display: none;
+    display: none !important;
 }
 
+/* GAME SCREEN */
+
+.game-screen h2 {
+    color: #00e5ff;
+
+    margin-bottom: 15px;
+}
+
+.game-info {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    gap: 10px;
+
+    margin-bottom: 15px;
+
+    color: #80deea;
+
+    flex-wrap: wrap;
+}
+
+/* GAME CANVAS */
+
+#gameCanvas {
+
+    display: block;
+
+    width: 100%;
+
+    max-width: 800px;
+
+    height: auto;
+
+    margin: auto;
+
+    border: 3px solid #00bcd4;
+
+    border-radius: 8px;
+
+    background: #101d27;
+}
+
+/* MOBILE RESPONSIVE */
+
 @media (max-width: 500px) {
+
     h1 {
         font-size: 29px;
     }
 
-    .home-screen {
-        padding: 25px 12px;
+    .game-info {
+        font-size: 13px;
     }
+
+    .home-screen,
+    .game-screen {
+        padding: 20px 10px;
+    }
+
 }
