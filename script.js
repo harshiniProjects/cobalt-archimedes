@@ -10,6 +10,12 @@ const homeBtn = document.getElementById("homeBtn");
 
 const waterCountDisplay = document.getElementById("waterCount");
 const cisternCountDisplay = document.getElementById("cisternCount");
+const scoreDisplay = document.getElementById("scoreDisplay");
+const levelDisplay = document.getElementById("levelDisplay");
+
+const progressBar = document.getElementById("progressBar");
+const progressText = document.getElementById("progressText");
+const missionStatus = document.getElementById("missionStatus");
 const messageDisplay = document.getElementById("message");
 
 const canvas = document.getElementById("gameCanvas");
@@ -20,6 +26,8 @@ let animationId = null;
 
 let collectedWater = 0;
 let transferredWater = 0;
+let score = 0;
+let level = 1;
 
 const maxWater = 5;
 
@@ -52,9 +60,28 @@ const initialWaterParcels = [
 
 let waterParcels = [];
 
-function updateWaterDisplay() {
-    waterCountDisplay.textContent = collectedWater;
-    cisternCountDisplay.textContent = transferredWater;
+function updateHUD() {
+    waterCountDisplay.textContent = collectedWater + "/" + maxWater;
+    cisternCountDisplay.textContent = transferredWater + "/" + maxWater;
+    scoreDisplay.textContent = score;
+    levelDisplay.textContent = level;
+
+    const percentage = (transferredWater / maxWater) * 100;
+
+    progressBar.style.width = percentage + "%";
+    progressText.textContent = percentage + "%";
+
+    if (transferredWater === maxWater) {
+        missionStatus.textContent = "Mission Complete! Cistern is full.";
+    } else if (collectedWater > 0) {
+        missionStatus.textContent =
+            "Transfer your collected water to the upper cistern.";
+    } else if (waterParcels.length > 0) {
+        missionStatus.textContent =
+            "Collect " + waterParcels.length + " remaining water parcels.";
+    } else {
+        missionStatus.textContent = "All water collected. Fill the cistern!";
+    }
 }
 
 function resetPlayer() {
@@ -71,8 +98,10 @@ function resetWater() {
 
     collectedWater = 0;
     transferredWater = 0;
+    score = 0;
+    level = 1;
 
-    updateWaterDisplay();
+    updateHUD();
 }
 
 function startGame() {
@@ -85,7 +114,7 @@ function startGame() {
 
     pump.rotation = 0;
 
-    messageDisplay.textContent = "Collect water parcels!";
+    messageDisplay.textContent = "Collect the water parcels!";
 
     gameRunning = true;
     gameLoop();
@@ -118,7 +147,6 @@ backBtn.addEventListener("click", () => {
 
 homeBtn.addEventListener("click", goHome);
 
-// Keyboard controls
 const keys = {};
 
 document.addEventListener("keydown", event => {
@@ -139,23 +167,11 @@ document.addEventListener("keyup", event => {
     keys[event.key.toLowerCase()] = false;
 });
 
-// Player movement
 function updatePlayer() {
-    if (keys["arrowup"]) {
-        player.velocityY -= player.acceleration;
-    }
-
-    if (keys["arrowdown"]) {
-        player.velocityY += player.acceleration;
-    }
-
-    if (keys["arrowleft"]) {
-        player.velocityX -= player.acceleration;
-    }
-
-    if (keys["arrowright"]) {
-        player.velocityX += player.acceleration;
-    }
+    if (keys["arrowup"]) player.velocityY -= player.acceleration;
+    if (keys["arrowdown"]) player.velocityY += player.acceleration;
+    if (keys["arrowleft"]) player.velocityX -= player.acceleration;
+    if (keys["arrowright"]) player.velocityX += player.acceleration;
 
     const speed = Math.hypot(player.velocityX, player.velocityY);
 
@@ -174,7 +190,6 @@ function updatePlayer() {
     player.y = Math.max(90, Math.min(445, player.y));
 }
 
-// Collect water parcels
 function collectWater() {
     waterParcels = waterParcels.filter(parcel => {
         const dx = player.x - parcel.x;
@@ -183,15 +198,12 @@ function collectWater() {
 
         if (distance < 48) {
             collectedWater++;
-            updateWaterDisplay();
+            score += 10;
+
+            updateHUD();
 
             messageDisplay.textContent =
-                "Water parcel collected! " + collectedWater + "/5";
-
-            if (collectedWater === maxWater) {
-                messageDisplay.textContent =
-                    "All water collected! Go to the pump and press E.";
-            }
+                "Water collected! +10 points";
 
             return false;
         }
@@ -200,7 +212,6 @@ function collectWater() {
     });
 }
 
-// Phase 12: Transfer water to upper cistern
 function transferWater() {
     const distance = Math.hypot(
         player.x - pump.x,
@@ -227,11 +238,12 @@ function transferWater() {
 
     collectedWater--;
     transferredWater++;
+    score += 20;
 
-    updateWaterDisplay();
+    updateHUD();
 
     messageDisplay.textContent =
-        "Water transferred to Upper Cistern!";
+        "Water transferred! +20 points";
 
     if (transferredWater === maxWater) {
         messageDisplay.textContent =
@@ -239,37 +251,33 @@ function transferWater() {
     }
 }
 
-// Draw mine environment
 function drawMine() {
     ctx.fillStyle = "#18232d";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, 800, 500);
 
-    // Floor grid
     ctx.strokeStyle = "#293c48";
     ctx.lineWidth = 1;
 
-    for (let x = 0; x < canvas.width; x += 40) {
+    for (let x = 0; x < 800; x += 40) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvas.height);
+        ctx.lineTo(x, 500);
         ctx.stroke();
     }
 
-    for (let y = 0; y < canvas.height; y += 40) {
+    for (let y = 0; y < 500; y += 40) {
         ctx.beginPath();
         ctx.moveTo(0, y);
-        ctx.lineTo(canvas.width, y);
+        ctx.lineTo(800, y);
         ctx.stroke();
     }
 
-    // Mine walls
     ctx.fillStyle = "#35434c";
     ctx.fillRect(0, 0, 800, 35);
     ctx.fillRect(0, 465, 800, 35);
     ctx.fillRect(0, 0, 35, 500);
     ctx.fillRect(765, 0, 35, 500);
 
-    // Rocks
     ctx.fillStyle = "#59646b";
 
     ctx.beginPath();
@@ -279,7 +287,6 @@ function drawMine() {
     ctx.arc(710, 230, 20, 0, Math.PI * 2);
     ctx.fill();
 
-    // Cobalt crystals
     ctx.fillStyle = "#24bde5";
 
     ctx.beginPath();
@@ -297,38 +304,6 @@ function drawMine() {
     ctx.fill();
 }
 
-// Draw mining vehicle
-function drawVehicle(x, y) {
-    ctx.save();
-
-    // Wheels
-    drawWheel(x - 27, y + 20);
-    drawWheel(x + 27, y + 20);
-
-    // Vehicle body
-    ctx.fillStyle = "#1679a8";
-    ctx.fillRect(x - 50, y - 12, 100, 35);
-
-    // Cabin
-    ctx.fillStyle = "#259dc9";
-    ctx.fillRect(x - 18, y - 35, 40, 25);
-
-    // Glass
-    ctx.fillStyle = "#a5e9f7";
-    ctx.fillRect(x - 12, y - 30, 28, 15);
-
-    // Headlight
-    ctx.fillStyle = "#ffdc61";
-    ctx.fillRect(x + 42, y - 3, 9, 10);
-
-    // Label
-    ctx.fillStyle = "white";
-    ctx.font = "10px Arial";
-    ctx.fillText("CA-01", x - 18, y + 9);
-
-    ctx.restore();
-}
-
 function drawWheel(x, y) {
     ctx.fillStyle = "#111820";
     ctx.beginPath();
@@ -341,7 +316,27 @@ function drawWheel(x, y) {
     ctx.fill();
 }
 
-// Draw Archimedes screw pump
+function drawVehicle(x, y) {
+    drawWheel(x - 27, y + 20);
+    drawWheel(x + 27, y + 20);
+
+    ctx.fillStyle = "#1679a8";
+    ctx.fillRect(x - 50, y - 12, 100, 35);
+
+    ctx.fillStyle = "#259dc9";
+    ctx.fillRect(x - 18, y - 35, 40, 25);
+
+    ctx.fillStyle = "#a5e9f7";
+    ctx.fillRect(x - 12, y - 30, 28, 15);
+
+    ctx.fillStyle = "#ffdc61";
+    ctx.fillRect(x + 42, y - 3, 9, 10);
+
+    ctx.fillStyle = "white";
+    ctx.font = "10px Arial";
+    ctx.fillText("CA-01", x - 18, y + 9);
+}
+
 function updatePump() {
     pump.rotation += pump.rotationSpeed;
 }
@@ -349,19 +344,16 @@ function updatePump() {
 function drawScrewPump() {
     ctx.save();
 
-    // Pump supports
     ctx.fillStyle = "#89979e";
     ctx.fillRect(480, 305, 12, 85);
     ctx.fillRect(645, 305, 12, 85);
 
-    // Pump body
     ctx.translate(pump.x, pump.y);
     ctx.rotate(-0.35);
 
     ctx.fillStyle = "#71828b";
     ctx.fillRect(-95, -13, 190, 26);
 
-    // Rotating spiral blades
     ctx.strokeStyle = "#d6e3e8";
     ctx.lineWidth = 5;
 
@@ -369,21 +361,13 @@ function drawScrewPump() {
         const angle = pump.rotation + i * 0.04;
 
         ctx.beginPath();
-        ctx.ellipse(
-            i,
-            Math.sin(angle) * 5,
-            9,
-            22,
-            angle,
-            0,
-            Math.PI * 2
-        );
+        ctx.ellipse(i, Math.sin(angle) * 5, 9, 22, angle, 0, Math.PI * 2);
         ctx.stroke();
     }
 
-    // Central shaft
     ctx.strokeStyle = "#e8f0f3";
     ctx.lineWidth = 5;
+
     ctx.beginPath();
     ctx.moveTo(-100, 0);
     ctx.lineTo(100, 0);
@@ -396,27 +380,24 @@ function drawScrewPump() {
     ctx.fillText("ARCHIMEDES PUMP", 495, 330);
 }
 
-// Draw upper cistern
 function drawUpperCistern() {
     const tankX = 625;
     const tankY = 65;
     const tankWidth = 125;
     const tankHeight = 90;
 
-    // Connecting pipe
     ctx.strokeStyle = "#9aabb2";
     ctx.lineWidth = 9;
+
     ctx.beginPath();
     ctx.moveTo(620, 280);
     ctx.lineTo(620, 110);
     ctx.lineTo(625, 110);
     ctx.stroke();
 
-    // Tank background
     ctx.fillStyle = "#263d4b";
     ctx.fillRect(tankX, tankY, tankWidth, tankHeight);
 
-    // Water level
     const waterHeight = (transferredWater / maxWater) * 75;
 
     if (waterHeight > 0) {
@@ -429,7 +410,6 @@ function drawUpperCistern() {
         );
     }
 
-    // Tank border
     ctx.strokeStyle = "#c0d1d9";
     ctx.lineWidth = 4;
     ctx.strokeRect(tankX, tankY, tankWidth, tankHeight);
@@ -440,20 +420,14 @@ function drawUpperCistern() {
 
     ctx.fillStyle = "#f5dc75";
     ctx.font = "13px Arial";
-    ctx.fillText(
-        transferredWater + "/5",
-        tankX + 45,
-        tankY + 110
-    );
+    ctx.fillText(transferredWater + "/5", tankX + 45, tankY + 110);
 }
 
-// Draw floating water parcels
 function drawWaterParcels() {
     waterParcels.forEach(parcel => {
         const bob = Math.sin(Date.now() / 250 + parcel.phase) * 3;
 
         ctx.save();
-
         ctx.shadowColor = "#00cfff";
         ctx.shadowBlur = 15;
 
@@ -472,7 +446,6 @@ function drawWaterParcels() {
     });
 }
 
-// Main game loop
 function gameLoop() {
     if (!gameRunning) return;
 
@@ -486,7 +459,6 @@ function gameLoop() {
     drawWaterParcels();
     drawVehicle(player.x, player.y);
 
-    // Interaction hint near pump
     const distance = Math.hypot(
         player.x - pump.x,
         player.y - pump.y
