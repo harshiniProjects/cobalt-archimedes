@@ -1,4 +1,3 @@
-
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
@@ -14,6 +13,7 @@ const levelDisplay = document.getElementById("levelDisplay");
 const pumpStatusDisplay = document.getElementById("pumpStatus");
 const progressBar = document.getElementById("progressBar");
 
+// GAME VARIABLES
 let score = 0;
 let level = 1;
 let collectedWater = 0;
@@ -28,17 +28,17 @@ let pumpRotation = 0;
 let level2Unlocked =
     localStorage.getItem("cobaltLevel2Unlocked") === "true";
 
-// Phase 18
+// PHASE 18 - BONUS
 let bonusScore = 0;
 let bonusCollected = false;
+let bonusParcels = [];
 
-// Phase 19
+// PHASE 19 - CHALLENGE
 let challengeTarget = 5;
 let challengeCompleted = false;
-
-// Phase 20: Achievement system
 let totalWaterCollected = 0;
 
+// PHASE 20 - ACHIEVEMENTS
 let achievements = {
     firstWater: false,
     goldenHunter: false,
@@ -49,6 +49,36 @@ let achievements = {
 let achievementMessage = "";
 let achievementMessageTime = 0;
 
+// PHASE 21 - TIMER
+let gameTime = 60;
+let lastFrameTime = 0;
+let timerWarningShown = false;
+
+// PHASE 21 - MOVING CART
+let mineCart = {
+    x: 100,
+    y: 220,
+    width: 75,
+    height: 35,
+    speed: 2.5
+};
+
+// PHASE 21 - FALLING ROCKS
+let fallingRocks = [];
+let rockSpawnTimer = 0;
+let rockHitCooldown = 0;
+
+// PHASE 21 - SPEED BOOST
+let speedBoost = {
+    x: 370,
+    y: 190,
+    visible: true,
+    phase: 0
+};
+
+let speedBoostTime = 0;
+let normalPlayerSpeed = 3;
+
 const player = {
     x: 400,
     y: 410,
@@ -57,7 +87,8 @@ const player = {
     speed: 3
 };
 
-const initialWaterParcels = [
+// WATER PARCEL POSITIONS
+const level1Water = [
     { x: 120, y: 400, radius: 9 },
     { x: 220, y: 390, radius: 9 },
     { x: 320, y: 420, radius: 9 },
@@ -65,23 +96,32 @@ const initialWaterParcels = [
     { x: 700, y: 410, radius: 9 }
 ];
 
+const level2Water = [
+    { x: 100, y: 400, radius: 9 },
+    { x: 190, y: 350, radius: 9 },
+    { x: 280, y: 420, radius: 9 },
+    { x: 370, y: 350, radius: 9 },
+    { x: 450, y: 410, radius: 9 },
+    { x: 540, y: 390, radius: 9 },
+    { x: 650, y: 420, radius: 9 },
+    { x: 730, y: 350, radius: 9 }
+];
+
 let waterParcels = [];
-
-const bonusParcel = {
-    x: 180,
-    y: 280,
-    radius: 13,
-    visible: true,
-    phase: 0
-};
-
 const keys = {};
 
-// Reset game
+// RESET GAME
 function resetGame() {
     score = 0;
     collectedWater = 0;
     transferredWater = 0;
+
+    maxWater = level === 1 ? 5 : 8;
+    challengeTarget = maxWater;
+    gameTime = level === 1 ? 60 : 90;
+
+    player.speed = level === 1 ? 3 : 3.5;
+    normalPlayerSpeed = player.speed;
 
     pumpActive = false;
     pumpRotation = 0;
@@ -90,8 +130,21 @@ function resetGame() {
     bonusCollected = false;
 
     challengeCompleted = false;
-
     totalWaterCollected = 0;
+
+    timerWarningShown = false;
+    lastFrameTime = 0;
+
+    fallingRocks = [];
+    rockSpawnTimer = 0;
+    rockHitCooldown = 0;
+
+    mineCart.x = 100;
+    mineCart.speed = level === 1 ? 2.5 : 4;
+
+    speedBoost.visible = true;
+    speedBoost.phase = Math.random() * 6;
+    speedBoostTime = 0;
 
     achievements = {
         firstWater: false,
@@ -103,29 +156,61 @@ function resetGame() {
     achievementMessage = "";
     achievementMessageTime = 0;
 
-    bonusParcel.visible = true;
-    bonusParcel.phase = Math.random() * 6;
-
     player.x = 400;
     player.y = 410;
 
-    waterParcels = initialWaterParcels.map(parcel => ({
+    // WATER PARCELS
+    const selectedWater =
+        level === 1 ? level1Water : level2Water;
+
+    waterParcels = selectedWater.map(parcel => ({
         ...parcel,
         phase: Math.random() * 6
     }));
+
+    // GOLDEN BONUS PARCELS
+    if (level === 1) {
+        bonusParcels = [
+            {
+                x: 180,
+                y: 280,
+                radius: 13,
+                visible: true,
+                phase: Math.random() * 6
+            }
+        ];
+    } else {
+        bonusParcels = [
+            {
+                x: 180,
+                y: 280,
+                radius: 13,
+                visible: true,
+                phase: Math.random() * 6
+            },
+            {
+                x: 550,
+                y: 170,
+                radius: 13,
+                visible: true,
+                phase: Math.random() * 6
+            }
+        ];
+    }
 
     updateHUD();
     updateAchievementDisplay();
 }
 
-// Update HUD
+// UPDATE HUD
 function updateHUD() {
     scoreDisplay.textContent = score;
     waterDisplay.textContent = collectedWater;
     cisternDisplay.textContent = transferredWater;
     levelDisplay.textContent = level;
 
-    pumpStatusDisplay.textContent = pumpActive ? "ON" : "OFF";
+    pumpStatusDisplay.textContent =
+        pumpActive ? "ON" : "OFF";
 
     pumpStatusDisplay.style.color =
         pumpActive ? "#42f59b" : "#ff7777";
@@ -155,7 +240,7 @@ function updateHUD() {
     updateAchievementDisplay();
 }
 
-// Phase 20: Achievement display
+// ACHIEVEMENT DISPLAY
 function updateAchievementDisplay() {
     const achievementBox =
         document.getElementById("achievementList");
@@ -179,13 +264,15 @@ function updateAchievementDisplay() {
     `;
 }
 
-// Phase 20: Unlock achievement
+// UNLOCK ACHIEVEMENT
 function unlockAchievement(name, key) {
     if (achievements[key]) return;
 
     achievements[key] = true;
 
-    achievementMessage = "🏆 Achievement Unlocked: " + name;
+    achievementMessage =
+        "🏆 Achievement Unlocked: " + name;
+
     achievementMessageTime = 180;
 
     messageDisplay.textContent = achievementMessage;
@@ -193,7 +280,7 @@ function unlockAchievement(name, key) {
     updateAchievementDisplay();
 }
 
-// Draw achievement notification
+// DRAW ACHIEVEMENT NOTIFICATION
 function drawAchievementNotification() {
     if (achievementMessageTime <= 0) return;
 
@@ -213,13 +300,12 @@ function drawAchievementNotification() {
     ctx.fillText(achievementMessage, 400, 48);
 
     ctx.textAlign = "left";
-
     ctx.restore();
 
     achievementMessageTime--;
 }
 
-// Draw mine
+// DRAW MINE
 function drawMine() {
     ctx.fillStyle = "#172b37";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -229,10 +315,14 @@ function drawMine() {
     ctx.strokeRect(30, 30, 740, 440);
 
     const rocks = [
-        [70, 100, 25], [180, 180, 18],
-        [300, 90, 22], [470, 130, 20],
-        [720, 190, 25], [100, 300, 18],
-        [350, 330, 24], [720, 350, 20]
+        [70, 100, 25],
+        [180, 180, 18],
+        [300, 90, 22],
+        [470, 130, 20],
+        [720, 190, 25],
+        [100, 300, 18],
+        [350, 330, 24],
+        [720, 350, 20]
     ];
 
     rocks.forEach(rock => {
@@ -244,8 +334,13 @@ function drawMine() {
 
     ctx.fillStyle = "#18c9ff";
 
-    [[150, 150], [260, 250], [500, 100],
-     [680, 250], [380, 450]].forEach(point => {
+    [
+        [150, 150],
+        [260, 250],
+        [500, 100],
+        [680, 250],
+        [380, 450]
+    ].forEach(point => {
         ctx.beginPath();
         ctx.moveTo(point[0], point[1] - 12);
         ctx.lineTo(point[0] + 9, point[1]);
@@ -257,26 +352,55 @@ function drawMine() {
 
     ctx.fillStyle = "#d5a64c";
     ctx.font = "14px Arial";
+
     ctx.fillText("MINING ZONE", 55, 55);
     ctx.fillText("PUMP STATION", 510, 220);
 }
 
-// Draw vehicle
+// DRAW VEHICLE
 function drawVehicle() {
     ctx.fillStyle = "#1686c5";
-    ctx.fillRect(player.x - 32, player.y - 19, 64, 30);
+    ctx.fillRect(
+        player.x - 32,
+        player.y - 19,
+        64,
+        30
+    );
 
     ctx.fillStyle = "#8de5ff";
-    ctx.fillRect(player.x - 13, player.y - 34, 29, 17);
+    ctx.fillRect(
+        player.x - 13,
+        player.y - 34,
+        29,
+        17
+    );
 
     ctx.fillStyle = "#f5ce42";
-    ctx.fillRect(player.x + 23, player.y - 12, 9, 7);
+    ctx.fillRect(
+        player.x + 23,
+        player.y - 12,
+        9,
+        7
+    );
 
     ctx.fillStyle = "#111";
     ctx.beginPath();
 
-    ctx.arc(player.x - 20, player.y + 13, 9, 0, Math.PI * 2);
-    ctx.arc(player.x + 20, player.y + 13, 9, 0, Math.PI * 2);
+    ctx.arc(
+        player.x - 20,
+        player.y + 13,
+        9,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.arc(
+        player.x + 20,
+        player.y + 13,
+        9,
+        0,
+        Math.PI * 2
+    );
 
     ctx.fill();
 
@@ -285,16 +409,20 @@ function drawVehicle() {
     ctx.fillText("CA-01", player.x - 13, player.y + 1);
 }
 
-// Draw pump
+// DRAW PUMP
 function drawPump() {
     ctx.fillStyle = "#8a969d";
     ctx.fillRect(500, 310, 12, 65);
     ctx.fillRect(690, 310, 12, 65);
 
-    ctx.fillStyle = pumpActive ? "#178e72" : "#647681";
+    ctx.fillStyle = pumpActive
+        ? "#178e72"
+        : "#647681";
+
     ctx.fillRect(500, 275, 200, 45);
 
     ctx.save();
+
     ctx.translate(600, 297);
     ctx.rotate(pumpRotation);
 
@@ -317,7 +445,7 @@ function drawPump() {
     ctx.fillText("ARCHIMEDES PUMP", 535, 260);
 }
 
-// Draw cistern
+// DRAW CISTERN
 function drawCistern() {
     ctx.fillStyle = "#657d8a";
     ctx.fillRect(625, 65, 110, 75);
@@ -325,10 +453,17 @@ function drawCistern() {
     ctx.fillStyle = "#0b2638";
     ctx.fillRect(632, 72, 96, 60);
 
-    const waterHeight = (transferredWater / maxWater) * 60;
+    const waterHeight =
+        (transferredWater / maxWater) * 60;
 
     ctx.fillStyle = "#12bdf2";
-    ctx.fillRect(632, 132 - waterHeight, 96, waterHeight);
+
+    ctx.fillRect(
+        632,
+        132 - waterHeight,
+        96,
+        waterHeight
+    );
 
     ctx.strokeStyle = "#d6e8ef";
     ctx.strokeRect(625, 65, 110, 75);
@@ -337,7 +472,7 @@ function drawCistern() {
     ctx.fillText("UPPER CISTERN", 625, 55);
 }
 
-// Draw normal water
+// DRAW WATER PARCELS
 function drawWater() {
     waterParcels.forEach(parcel => {
         const bob = Math.sin(
@@ -359,26 +494,228 @@ function drawWater() {
     });
 }
 
-// Phase 18: Draw bonus parcel
+// DRAW GOLDEN BONUSES
 function drawBonusParcel() {
-    if (!bonusParcel.visible) return;
+    bonusParcels.forEach(parcel => {
+        if (!parcel.visible) return;
+
+        const bob = Math.sin(
+            Date.now() / 200 + parcel.phase
+        ) * 5;
+
+        ctx.save();
+
+        ctx.shadowColor = "#ffd700";
+        ctx.shadowBlur = 20;
+
+        ctx.fillStyle = "#ffd700";
+        ctx.beginPath();
+
+        ctx.arc(
+            parcel.x,
+            parcel.y + bob,
+            parcel.radius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 12px Arial";
+
+        ctx.fillText(
+            "+50",
+            parcel.x - 12,
+            parcel.y - 20 + bob
+        );
+
+        ctx.restore();
+    });
+}
+
+// COLLECT GOLDEN BONUS
+function collectBonus() {
+    bonusParcels.forEach(parcel => {
+        if (!parcel.visible) return;
+
+        const dx = player.x - parcel.x;
+        const dy = player.y - parcel.y;
+
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < 35) {
+            parcel.visible = false;
+            bonusCollected = true;
+
+            bonusScore += 50;
+            score += 50;
+
+            unlockAchievement(
+                "Golden Hunter",
+                "goldenHunter"
+            );
+
+            messageDisplay.textContent =
+                "GOLDEN BONUS COLLECTED! +50 POINTS!";
+
+            updateHUD();
+        }
+    });
+}
+
+// PHASE 21 - DRAW MOVING MINE CART
+function drawMineCart() {
+    ctx.fillStyle = "#9b5b27";
+
+    ctx.fillRect(
+        mineCart.x,
+        mineCart.y,
+        mineCart.width,
+        mineCart.height
+    );
+
+    ctx.fillStyle = "#f3b34c";
+
+    ctx.fillRect(
+        mineCart.x + 10,
+        mineCart.y - 10,
+        55,
+        10
+    );
+
+    ctx.fillStyle = "#111";
+
+    ctx.beginPath();
+
+    ctx.arc(
+        mineCart.x + 15,
+        mineCart.y + 38,
+        8,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.arc(
+        mineCart.x + 60,
+        mineCart.y + 38,
+        8,
+        0,
+        Math.PI * 2
+    );
+
+    ctx.fill();
+}
+
+// UPDATE MOVING CART
+function updateMineCart() {
+    mineCart.x += mineCart.speed;
+
+    if (mineCart.x > 700 || mineCart.x < 50) {
+        mineCart.speed *= -1;
+    }
+
+    const hit =
+        Math.abs(player.x - (mineCart.x + 37)) < 55 &&
+        Math.abs(player.y - mineCart.y) < 35;
+
+    if (hit && rockHitCooldown <= 0) {
+        gameTime = Math.max(0, gameTime - 3);
+        rockHitCooldown = 60;
+
+        messageDisplay.textContent =
+            "Mine Cart Hit! 3 Seconds Lost!";
+    }
+}
+
+// PHASE 21 - CREATE FALLING ROCKS
+function createFallingRock() {
+    fallingRocks.push({
+        x: 60 + Math.random() * 680,
+        y: 45,
+        radius: 12,
+        speed: level === 1
+            ? 2 + Math.random() * 1.5
+            : 3 + Math.random() * 2
+    });
+}
+
+// DRAW FALLING ROCKS
+function drawFallingRocks() {
+    fallingRocks.forEach(rock => {
+        ctx.fillStyle = "#89949c";
+
+        ctx.beginPath();
+
+        ctx.arc(
+            rock.x,
+            rock.y,
+            rock.radius,
+            0,
+            Math.PI * 2
+        );
+
+        ctx.fill();
+    });
+}
+
+// UPDATE FALLING ROCKS
+function updateFallingRocks(deltaTime) {
+    rockSpawnTimer += deltaTime;
+
+    const spawnInterval = level === 1 ? 3000 : 1800;
+
+    if (rockSpawnTimer >= spawnInterval) {
+        createFallingRock();
+        rockSpawnTimer = 0;
+    }
+
+    fallingRocks.forEach(rock => {
+        rock.y += rock.speed;
+
+        const dx = player.x - rock.x;
+        const dy = player.y - rock.y;
+
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < 28 && rockHitCooldown <= 0) {
+            gameTime = Math.max(0, gameTime - 5);
+            rockHitCooldown = 60;
+
+            rock.y = 600;
+
+            messageDisplay.textContent =
+                "FALLING ROCK HIT! 5 SECONDS LOST!";
+        }
+    });
+
+    fallingRocks = fallingRocks.filter(
+        rock => rock.y < 500
+    );
+}
+
+// PHASE 21 - SPEED BOOST
+function drawSpeedBoost() {
+    if (!speedBoost.visible) return;
 
     const bob = Math.sin(
-        Date.now() / 200 + bonusParcel.phase
+        Date.now() / 200 + speedBoost.phase
     ) * 5;
 
     ctx.save();
 
-    ctx.shadowColor = "#ffd700";
-    ctx.shadowBlur = 20;
+    ctx.shadowColor = "#39ff88";
+    ctx.shadowBlur = 15;
 
-    ctx.fillStyle = "#ffd700";
+    ctx.fillStyle = "#39ff88";
     ctx.beginPath();
 
     ctx.arc(
-        bonusParcel.x,
-        bonusParcel.y + bob,
-        bonusParcel.radius,
+        speedBoost.x,
+        speedBoost.y + bob,
+        14,
         0,
         Math.PI * 2
     );
@@ -387,55 +724,54 @@ function drawBonusParcel() {
 
     ctx.shadowBlur = 0;
 
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 12px Arial";
-
-    ctx.fillText(
-        "+50",
-        bonusParcel.x - 12,
-        bonusParcel.y - 20 + bob
-    );
+    ctx.fillStyle = "#102b1c";
+    ctx.font = "bold 17px Arial";
+    ctx.fillText("S", speedBoost.x - 5, speedBoost.y + 6 + bob);
 
     ctx.restore();
 }
 
-// Phase 18: Collect bonus
-function collectBonus() {
-    if (!bonusParcel.visible) return;
+// COLLECT SPEED BOOST
+function collectSpeedBoost() {
+    if (!speedBoost.visible) return;
 
-    const dx = player.x - bonusParcel.x;
-    const dy = player.y - bonusParcel.y;
+    const dx = player.x - speedBoost.x;
+    const dy = player.y - speedBoost.y;
 
     const distance = Math.sqrt(dx * dx + dy * dy);
 
     if (distance < 35) {
-        bonusParcel.visible = false;
-        bonusCollected = true;
+        speedBoost.visible = false;
 
-        bonusScore = 50;
-        score += bonusScore;
-
-        unlockAchievement("Golden Hunter", "goldenHunter");
+        player.speed = normalPlayerSpeed * 2;
+        speedBoostTime = 5000;
 
         messageDisplay.textContent =
-            "GOLDEN BONUS COLLECTED! +50 POINTS!";
+            "SPEED BOOST ACTIVATED!";
 
         updateHUD();
     }
 }
 
-// Update player
+// UPDATE PLAYER
 function updatePlayer() {
     if (keys.ArrowUp) player.y -= player.speed;
     if (keys.ArrowDown) player.y += player.speed;
     if (keys.ArrowLeft) player.x -= player.speed;
     if (keys.ArrowRight) player.x += player.speed;
 
-    player.x = Math.max(45, Math.min(755, player.x));
-    player.y = Math.max(65, Math.min(455, player.y));
+    player.x = Math.max(
+        45,
+        Math.min(755, player.x)
+    );
+
+    player.y = Math.max(
+        65,
+        Math.min(455, player.y)
+    );
 }
 
-// Phase 19: Challenge check
+// PHASE 19 - CHALLENGE
 function checkChallenge() {
     if (
         totalWaterCollected >= challengeTarget &&
@@ -451,7 +787,7 @@ function checkChallenge() {
     }
 }
 
-// Collect water
+// COLLECT WATER
 function collectWater() {
     waterParcels = waterParcels.filter(parcel => {
         const dx = player.x - parcel.x;
@@ -477,7 +813,7 @@ function collectWater() {
             }
 
             messageDisplay.textContent =
-                "Water parcel collected!";
+                "Water Parcel Collected! +10";
 
             updateHUD();
             checkChallenge();
@@ -489,7 +825,64 @@ function collectWater() {
     });
 }
 
-// Toggle pump
+// TIMER DISPLAY
+function drawTimer() {
+    ctx.save();
+
+    ctx.fillStyle = gameTime <= 10
+        ? "#ff3333"
+        : "#ffffff";
+
+    ctx.font = "bold 20px Arial";
+    ctx.textAlign = "right";
+
+    ctx.fillText(
+        "TIME: " + Math.ceil(gameTime) + "s",
+        canvas.width - 40,
+        65
+    );
+
+    ctx.textAlign = "left";
+    ctx.restore();
+}
+
+// UPDATE TIMER
+function updateTimer(deltaTime) {
+    gameTime -= deltaTime / 1000;
+
+    if (gameTime <= 10 && !timerWarningShown) {
+        timerWarningShown = true;
+
+        messageDisplay.textContent =
+            "WARNING! ONLY 10 SECONDS LEFT!";
+    }
+
+    if (gameTime <= 0) {
+        gameTime = 0;
+        gameOver();
+    }
+}
+
+// GAME OVER
+function gameOver() {
+    gameRunning = false;
+
+    cancelAnimationFrame(animationId);
+
+    messageDisplay.textContent =
+        "TIME UP! TRY AGAIN!";
+
+    document.getElementById("finalScore").textContent =
+        score + " - Time Up!";
+
+    gameScreen.classList.add("hidden");
+    completeScreen.classList.remove("hidden");
+
+    document.getElementById("playLevel2Btn").disabled =
+        !level2Unlocked;
+}
+
+// TOGGLE PUMP
 function togglePump() {
     const dx = player.x - 600;
     const dy = player.y - 297;
@@ -505,13 +898,13 @@ function togglePump() {
     pumpActive = !pumpActive;
 
     messageDisplay.textContent = pumpActive
-        ? "Pump activated! Move water into the cistern using E."
-        : "Pump deactivated.";
+        ? "Pump Activated! Press E to transfer water."
+        : "Pump Deactivated.";
 
     updateHUD();
 }
 
-// Transfer water
+// TRANSFER WATER
 function transferWater() {
     const dx = player.x - 600;
     const dy = player.y - 297;
@@ -551,7 +944,7 @@ function transferWater() {
     );
 
     messageDisplay.textContent =
-        "Water transferred successfully!";
+        "Water Transferred Successfully!";
 
     updateHUD();
 
@@ -560,7 +953,7 @@ function transferWater() {
     }
 }
 
-// E key
+// E KEY
 function handleEKey() {
     if (!pumpActive) {
         togglePump();
@@ -569,9 +962,10 @@ function handleEKey() {
     }
 }
 
-// Complete level
+// COMPLETE LEVEL
 function completeLevel() {
     gameRunning = false;
+
     cancelAnimationFrame(animationId);
 
     if (level === 1) {
@@ -583,7 +977,8 @@ function completeLevel() {
         );
     }
 
-    document.getElementById("finalScore").textContent = score;
+    document.getElementById("finalScore").textContent =
+        score;
 
     gameScreen.classList.add("hidden");
     completeScreen.classList.remove("hidden");
@@ -592,8 +987,18 @@ function completeLevel() {
         !level2Unlocked;
 }
 
-// Game loop
-function gameLoop() {
+// GAME LOOP
+function gameLoop(timestamp = 0) {
+    if (!gameRunning) return;
+
+    const deltaTime = lastFrameTime
+        ? Math.min(timestamp - lastFrameTime, 50)
+        : 16;
+
+    lastFrameTime = timestamp;
+
+    updateTimer(deltaTime);
+
     if (!gameRunning) return;
 
     updatePlayer();
@@ -602,23 +1007,48 @@ function gameLoop() {
         pumpRotation += 0.06;
     }
 
+    if (rockHitCooldown > 0) {
+        rockHitCooldown--;
+    }
+
+    if (speedBoostTime > 0) {
+        speedBoostTime -= deltaTime;
+
+        if (speedBoostTime <= 0) {
+            player.speed = normalPlayerSpeed;
+
+            messageDisplay.textContent =
+                "Speed Boost Finished!";
+        }
+    }
+
+    updateMineCart();
+    updateFallingRocks(deltaTime);
+
     collectWater();
     collectBonus();
+    collectSpeedBoost();
 
     drawMine();
     drawCistern();
     drawPump();
+
     drawWater();
     drawBonusParcel();
-    drawVehicle();
 
-    // Phase 20 notification
+    drawMineCart();
+    drawFallingRocks();
+    drawSpeedBoost();
+
+    drawVehicle();
+    drawTimer();
+
     drawAchievementNotification();
 
     animationId = requestAnimationFrame(gameLoop);
 }
 
-// Start game
+// START GAME
 function startGame(selectedLevel = 1) {
     level = selectedLevel;
 
@@ -629,19 +1059,25 @@ function startGame(selectedLevel = 1) {
     gameScreen.classList.remove("hidden");
 
     messageDisplay.textContent =
-        "Collect water, find golden bonus and unlock achievements!";
+        level === 1
+            ? "LEVEL 1: Beginner Mine - Collect 5 Water Parcels!"
+            : "LEVEL 2: Advanced Mine - Collect 8 Water Parcels!";
 
     gameRunning = true;
+
+    lastFrameTime = 0;
+
     gameLoop();
 }
 
-// Stop game
+// STOP GAME
 function stopGame() {
     gameRunning = false;
+
     cancelAnimationFrame(animationId);
 }
 
-// Home
+// GO HOME
 function goHome() {
     stopGame();
 
@@ -650,7 +1086,7 @@ function goHome() {
     homeScreen.classList.remove("hidden");
 }
 
-// Buttons
+// BUTTONS
 document.getElementById("startBtn").addEventListener("click", () => {
     startGame(1);
 });
@@ -673,7 +1109,7 @@ document.getElementById("playLevel2Btn").addEventListener("click", () => {
     }
 });
 
-// Keyboard controls
+// KEYBOARD CONTROLS
 document.addEventListener("keydown", event => {
     if (
         ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
@@ -696,6 +1132,7 @@ document.addEventListener("keyup", event => {
     keys[event.key] = false;
 });
 
+// INITIAL SETUP
 document.getElementById("playLevel2Btn").disabled =
     !level2Unlocked;
 
