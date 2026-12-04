@@ -16,7 +16,7 @@
 
         <section id="homeScreen" class="screen">
             <h2>Welcome, Miner!</h2>
-            <p>Explore the underground mine and collect water parcels.</p>
+            <p>Explore the underground mine and complete your mission.</p>
             <button id="startBtn">Start Game</button>
             <button id="instructionsBtn">Instructions</button>
         </section>
@@ -25,8 +25,8 @@
             <h2>How to Play</h2>
             <p>Arrow Keys – Move the mining vehicle</p>
             <p>Collect all 5 water parcels.</p>
-            <p>Move near the Archimedes pump and press E to transfer water.</p>
-            <p>Fill the Upper Cistern to complete the mission.</p>
+            <p>Move near the Archimedes pump and press E.</p>
+            <p>Fill the Upper Cistern to complete Level 1.</p>
             <button id="backBtn">Back</button>
         </section>
 
@@ -73,6 +73,20 @@
                 <p>Arrow Keys: Move | E: Transfer Water</p>
                 <button id="homeBtn">Back to Home</button>
             </div>
+        </section>
+
+        <section id="completeScreen" class="screen hidden">
+            <h2>LEVEL 1 COMPLETED!</h2>
+            <p>Excellent work, Miner!</p>
+            <p>You successfully filled the Upper Cistern.</p>
+            <div class="result-panel">
+                <p>Final Score</p>
+                <strong id="finalScore">0</strong>
+                <p>Water Transferred: 5/5</p>
+            </div>
+            <button id="replayBtn">Replay Level 1</button>
+            <button id="completeHomeBtn">Home</button>
+            <p class="coming-soon">Level 2 unlocks in the next phase!</p>
         </section>
     </div>
 
