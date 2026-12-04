@@ -11,9 +11,9 @@ const homeBtn = document.getElementById("homeBtn");
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-const pumpStatus = document.getElementById("pumpStatus");
+const waterCountDisplay = document.getElementById("waterCount");
 
-// Vehicle settings
+// Vehicle
 const player = {
     x: 400,
     y: 410,
@@ -35,7 +35,7 @@ const keys = {
 let gameRunning = false;
 let animationId = null;
 
-// Pump settings
+// Pump
 const pump = {
     x: 570,
     y: 285,
@@ -44,7 +44,15 @@ const pump = {
     rotationSpeed: 0.035
 };
 
-// Keyboard events
+// Water parcels
+const waterParcels = [
+    { x: 120, y: 400, radius: 9, phase: 0 },
+    { x: 220, y: 390, radius: 9, phase: 1 },
+    { x: 320, y: 420, radius: 9, phase: 2 },
+    { x: 430, y: 390, radius: 9, phase: 3 },
+    { x: 700, y: 410, radius: 9, phase: 4 }
+];
+
 document.addEventListener("keydown", function(event) {
     if (event.key in keys) {
         event.preventDefault();
@@ -147,7 +155,7 @@ function drawMine() {
     drawRock(650, 300, 55);
     drawRock(250, 150, 35);
 
-    // Cobalt crystals
+    // Crystals
     drawCrystal(100, 280);
     drawCrystal(700, 200);
     drawCrystal(350, 100);
@@ -156,7 +164,7 @@ function drawMine() {
     drawScrewPump();
 }
 
-// Draw rocks
+// Rocks
 function drawRock(x, y, size) {
     ctx.fillStyle = "#687780";
     ctx.beginPath();
@@ -168,7 +176,7 @@ function drawRock(x, y, size) {
     ctx.fill();
 }
 
-// Draw crystals
+// Crystals
 function drawCrystal(x, y) {
     ctx.fillStyle = "#00d9ff";
     ctx.beginPath();
@@ -197,20 +205,17 @@ function drawWaterTank() {
     ctx.fillText("WATER TANK", 505, 445);
 }
 
-// Draw rotating screw pump
+// Screw pump
 function drawScrewPump() {
     ctx.save();
 
-    // Pump supports
     ctx.fillStyle = "#8b969e";
     ctx.fillRect(520, 235, 12, 120);
     ctx.fillRect(690, 175, 12, 130);
 
-    // Pump rotation
     ctx.translate(pump.x, pump.y);
     ctx.rotate(pump.angle);
 
-    // Outer pipe
     ctx.fillStyle = "#35434c";
     ctx.fillRect(-95, -28, 190, 56);
 
@@ -218,35 +223,19 @@ function drawScrewPump() {
     ctx.lineWidth = 5;
     ctx.strokeRect(-95, -28, 190, 56);
 
-    // Central shaft
     ctx.fillStyle = "#e1a84a";
     ctx.fillRect(-90, -5, 180, 10);
 
-    // Rotating spiral blades
     ctx.strokeStyle = "#e6b75a";
     ctx.lineWidth = 7;
 
     for (let x = -80; x <= 80; x += 25) {
         ctx.beginPath();
-
-        const bladeAngle = pump.rotation;
-
-        ctx.ellipse(
-            x,
-            0,
-            15,
-            25,
-            bladeAngle,
-            0,
-            Math.PI * 2
-        );
-
+        ctx.ellipse(x, 0, 15, 25, pump.rotation, 0, Math.PI * 2);
         ctx.stroke();
     }
 
-    // End caps
     ctx.fillStyle = "#c3d0d8";
-
     ctx.beginPath();
     ctx.arc(-95, 0, 12, 0, Math.PI * 2);
     ctx.fill();
@@ -257,13 +246,38 @@ function drawScrewPump() {
 
     ctx.restore();
 
-    // Pump label
     ctx.fillStyle = "#ffe18a";
     ctx.font = "bold 14px Arial";
     ctx.fillText("ARCHIMEDES SCREW PUMP", 490, 145);
 }
 
-// Draw vehicle
+// Draw water parcels
+function drawWaterParcels() {
+    waterParcels.forEach(parcel => {
+        const bob = Math.sin(Date.now() / 250 + parcel.phase) * 3;
+        const y = parcel.y + bob;
+
+        // Water glow
+        ctx.beginPath();
+        ctx.arc(parcel.x, y, parcel.radius + 5, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 217, 255, 0.15)";
+        ctx.fill();
+
+        // Water parcel
+        ctx.beginPath();
+        ctx.arc(parcel.x, y, parcel.radius, 0, Math.PI * 2);
+        ctx.fillStyle = "#00bfff";
+        ctx.fill();
+
+        // Highlight
+        ctx.beginPath();
+        ctx.arc(parcel.x - 3, y - 3, 3, 0, Math.PI * 2);
+        ctx.fillStyle = "#d8faff";
+        ctx.fill();
+    });
+}
+
+// Vehicle
 function drawVehicle(x, y) {
     ctx.fillStyle = "#1688c9";
     ctx.fillRect(x - 50, y - 25, 100, 35);
@@ -319,15 +333,11 @@ function updatePlayer() {
     player.velocityX *= player.friction;
     player.velocityY *= player.friction;
 
-    player.velocityX = Math.max(
-        -player.maxSpeed,
-        Math.min(player.maxSpeed, player.velocityX)
-    );
+    player.velocityX = Math.max(-player.maxSpeed,
+        Math.min(player.maxSpeed, player.velocityX));
 
-    player.velocityY = Math.max(
-        -player.maxSpeed,
-        Math.min(player.maxSpeed, player.velocityY)
-    );
+    player.velocityY = Math.max(-player.maxSpeed,
+        Math.min(player.maxSpeed, player.velocityY));
 
     player.x += player.velocityX;
     player.y += player.velocityY;
@@ -343,7 +353,7 @@ function updatePlayer() {
     }
 }
 
-// Update pump rotation
+// Pump animation
 function updatePump() {
     pump.rotation += pump.rotationSpeed;
 
@@ -363,6 +373,7 @@ function gameLoop() {
     updatePump();
 
     drawMine();
+    drawWaterParcels();
     drawVehicle(player.x, player.y);
 
     animationId = requestAnimationFrame(gameLoop);
