@@ -126,8 +126,137 @@ const level2Water = [
 let waterParcels = [];
 const keys = {};
 
+// PHASE 23 - UI & ANIMATION IMPROVEMENTS
+let visualTime = 0;
+let visualParticles = [];
+let screenFlash = 0;
+
+function injectPhase23Styles() {
+    if (document.getElementById("phase23Styles")) return;
+
+    const style = document.createElement("style");
+    style.id = "phase23Styles";
+
+    style.textContent = `
+        #phase22GameControls button {
+            transition: transform .18s ease, background .18s ease,
+                        box-shadow .18s ease;
+        }
+
+        #phase22GameControls button:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.04);
+            background: #176080 !important;
+            box-shadow: 0 0 14px rgba(108,207,246,.45);
+        }
+
+        #phase22GameControls button:active:not(:disabled) {
+            transform: scale(.96);
+        }
+
+        #progressBar {
+            transition: width .35s ease;
+        }
+
+        #message {
+            transition: color .2s ease, transform .2s ease;
+        }
+
+        .phase23-screen-enter {
+            animation: phase23ScreenEnter .42s ease both;
+        }
+
+        @keyframes phase23ScreenEnter {
+            from {
+                opacity: 0;
+                transform: translateY(10px) scale(.99);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+    `;
+
+    document.head.appendChild(style);
+}
+
+function animateScreen(element) {
+    if (!element) return;
+
+    element.classList.remove("phase23-screen-enter");
+    void element.offsetWidth;
+    element.classList.add("phase23-screen-enter");
+}
+
+function createVisualParticles(x, y, color, count = 10, power = 2.5) {
+    for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = .7 + Math.random() * power;
+
+        visualParticles.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 30 + Math.random() * 18,
+            maxLife: 48,
+            size: 2 + Math.random() * 3,
+            color
+        });
+    }
+}
+
+function updateVisualEffects(deltaTime) {
+    visualTime += deltaTime;
+
+    const step = Math.min(deltaTime / 16.67, 3);
+
+    visualParticles.forEach(p => {
+        p.x += p.vx * step;
+        p.y += p.vy * step;
+        p.vy += .035 * step;
+        p.life -= step;
+    });
+
+    visualParticles = visualParticles.filter(p => p.life > 0);
+
+    if (screenFlash > 0) {
+        screenFlash = Math.max(0, screenFlash - step);
+    }
+}
+
+function drawVisualEffects() {
+    visualParticles.forEach(p => {
+        ctx.save();
+
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    });
+
+    if (screenFlash > 0) {
+        ctx.save();
+
+        ctx.globalAlpha = Math.min(.16, screenFlash * .025);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.restore();
+    }
+}
+
 // RESET GAME
 function resetGame() {
+    visualParticles = [];
+    screenFlash = 0;
+
     score = 0;
     collectedWater = 0;
     transferredWater = 0;
@@ -175,7 +304,6 @@ function resetGame() {
     player.x = 400;
     player.y = 410;
 
-    // WATER PARCELS
     const selectedWater =
         level === 1 ? level1Water : level2Water;
 
@@ -184,7 +312,6 @@ function resetGame() {
         phase: Math.random() * 6
     }));
 
-    // GOLDEN BONUS PARCELS
     if (level === 1) {
         bonusParcels = [
             {
@@ -286,16 +413,12 @@ function unlockAchievement(name, key) {
 
     achievements[key] = true;
 
-    achievementMessage =
-        "🏆 Achievement Unlocked: " + name;
-
+    achievementMessage = "🏆 Achievement Unlocked: " + name;
     achievementMessageTime = 180;
 
     messageDisplay.textContent = achievementMessage;
-
     updateAchievementDisplay();
 }
-
 // DRAW ACHIEVEMENT NOTIFICATION
 function drawAchievementNotification() {
     if (achievementMessageTime <= 0) return;
@@ -375,6 +498,12 @@ function drawMine() {
 
 // DRAW VEHICLE
 function drawVehicle() {
+    const bounce = Math.sin(visualTime / 110) * 2;
+    const wheelRotation = visualTime / 100;
+
+    ctx.save();
+    ctx.translate(0, bounce);
+
     ctx.fillStyle = "#1686c5";
     ctx.fillRect(
         player.x - 32,
@@ -399,30 +528,33 @@ function drawVehicle() {
         7
     );
 
-    ctx.fillStyle = "#111";
-    ctx.beginPath();
+    [-20, 20].forEach(offset => {
+        ctx.save();
+        ctx.translate(player.x + offset, player.y + 13);
+        ctx.rotate(wheelRotation);
 
-    ctx.arc(
-        player.x - 20,
-        player.y + 13,
-        9,
-        0,
-        Math.PI * 2
-    );
+        ctx.fillStyle = "#111";
+        ctx.beginPath();
+        ctx.arc(0, 0, 9, 0, Math.PI * 2);
+        ctx.fill();
 
-    ctx.arc(
-        player.x + 20,
-        player.y + 13,
-        9,
-        0,
-        Math.PI * 2
-    );
+        ctx.strokeStyle = "#aaa";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-5, 0);
+        ctx.lineTo(5, 0);
+        ctx.moveTo(0, -5);
+        ctx.lineTo(0, 5);
+        ctx.stroke();
 
-    ctx.fill();
+        ctx.restore();
+    });
 
     ctx.fillStyle = "#fff";
     ctx.font = "10px Arial";
     ctx.fillText("CA-01", player.x - 13, player.y + 1);
+
+    ctx.restore();
 }
 
 // DRAW PUMP
@@ -438,7 +570,6 @@ function drawPump() {
     ctx.fillRect(500, 275, 200, 45);
 
     ctx.save();
-
     ctx.translate(600, 297);
     ctx.rotate(pumpRotation);
 
@@ -473,7 +604,6 @@ function drawCistern() {
         (transferredWater / maxWater) * 60;
 
     ctx.fillStyle = "#12bdf2";
-
     ctx.fillRect(
         632,
         132 - waterHeight,
@@ -495,6 +625,10 @@ function drawWater() {
             Date.now() / 250 + parcel.phase
         ) * 3;
 
+        ctx.save();
+        ctx.shadowColor = "#14caff";
+        ctx.shadowBlur = 10;
+
         ctx.fillStyle = "#14caff";
         ctx.beginPath();
 
@@ -507,6 +641,7 @@ function drawWater() {
         );
 
         ctx.fill();
+        ctx.restore();
     });
 }
 
@@ -537,8 +672,6 @@ function drawBonusParcel() {
 
         ctx.fill();
 
-        ctx.shadowBlur = 0;
-
         ctx.fillStyle = "#fff";
         ctx.font = "bold 12px Arial";
 
@@ -547,6 +680,15 @@ function drawBonusParcel() {
             parcel.x - 12,
             parcel.y - 20 + bob
         );
+
+        for (let i = 0; i < 4; i++) {
+            const angle = visualTime / 300 + i * Math.PI / 2;
+            const sx = parcel.x + Math.cos(angle) * 20;
+            const sy = parcel.y + bob + Math.sin(angle) * 20;
+
+            ctx.fillStyle = "#fff7b0";
+            ctx.fillRect(sx - 2, sy - 2, 4, 4);
+        }
 
         ctx.restore();
     });
@@ -559,7 +701,6 @@ function collectBonus() {
 
         const dx = player.x - parcel.x;
         const dy = player.y - parcel.y;
-
         const distance = Math.sqrt(dx * dx + dy * dy);
 
         if (distance < 35) {
@@ -568,6 +709,16 @@ function collectBonus() {
 
             bonusScore += 50;
             score += 50;
+
+            createVisualParticles(
+                parcel.x,
+                parcel.y,
+                "#ffd700",
+                20,
+                4
+            );
+
+            screenFlash = 5;
 
             unlockAchievement(
                 "Golden Hunter",
@@ -582,7 +733,7 @@ function collectBonus() {
     });
 }
 
-// PHASE 21 - DRAW MOVING MINE CART
+// DRAW MOVING MINE CART
 function drawMineCart() {
     ctx.fillStyle = "#9b5b27";
 
@@ -602,27 +753,29 @@ function drawMineCart() {
         10
     );
 
-    ctx.fillStyle = "#111";
+    [-1, 1].forEach((_, index) => {
+        const wheelX = mineCart.x + (index === 0 ? 15 : 60);
 
-    ctx.beginPath();
+        ctx.save();
+        ctx.translate(wheelX, mineCart.y + 38);
+        ctx.rotate(visualTime / 90);
 
-    ctx.arc(
-        mineCart.x + 15,
-        mineCart.y + 38,
-        8,
-        0,
-        Math.PI * 2
-    );
+        ctx.fillStyle = "#111";
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.fill();
 
-    ctx.arc(
-        mineCart.x + 60,
-        mineCart.y + 38,
-        8,
-        0,
-        Math.PI * 2
-    );
+        ctx.strokeStyle = "#bbb";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-5, 0);
+        ctx.lineTo(5, 0);
+        ctx.moveTo(0, -5);
+        ctx.lineTo(0, 5);
+        ctx.stroke();
 
-    ctx.fill();
+        ctx.restore();
+    });
 }
 
 // UPDATE MOVING CART
@@ -646,7 +799,7 @@ function updateMineCart() {
     }
 }
 
-// PHASE 21 - CREATE FALLING ROCKS
+// CREATE FALLING ROCK
 function createFallingRock() {
     fallingRocks.push({
         x: 60 + Math.random() * 680,
@@ -662,7 +815,6 @@ function createFallingRock() {
 function drawFallingRocks() {
     fallingRocks.forEach(rock => {
         ctx.fillStyle = "#89949c";
-
         ctx.beginPath();
 
         ctx.arc(
@@ -693,13 +845,11 @@ function updateFallingRocks(deltaTime) {
 
         const dx = player.x - rock.x;
         const dy = player.y - rock.y;
-
         const distance = Math.sqrt(dx * dx + dy * dy);
 
         if (distance < 28 && rockHitCooldown <= 0) {
             gameTime = Math.max(0, gameTime - 5);
             rockHitCooldown = 60;
-
             rock.y = 600;
 
             messageDisplay.textContent =
@@ -711,8 +861,7 @@ function updateFallingRocks(deltaTime) {
         rock => rock.y < 500
     );
 }
-
-// PHASE 21 - SPEED BOOST
+// DRAW SPEED BOOST
 function drawSpeedBoost() {
     if (!speedBoost.visible) return;
 
@@ -739,10 +888,14 @@ function drawSpeedBoost() {
     ctx.fill();
 
     ctx.shadowBlur = 0;
-
     ctx.fillStyle = "#102b1c";
     ctx.font = "bold 17px Arial";
-    ctx.fillText("S", speedBoost.x - 5, speedBoost.y + 6 + bob);
+
+    ctx.fillText(
+        "S",
+        speedBoost.x - 5,
+        speedBoost.y + 6 + bob
+    );
 
     ctx.restore();
 }
@@ -753,7 +906,6 @@ function collectSpeedBoost() {
 
     const dx = player.x - speedBoost.x;
     const dy = player.y - speedBoost.y;
-
     const distance = Math.sqrt(dx * dx + dy * dy);
 
     if (distance < 35) {
@@ -761,6 +913,14 @@ function collectSpeedBoost() {
 
         player.speed = normalPlayerSpeed * 2;
         speedBoostTime = 5000;
+
+        createVisualParticles(
+            speedBoost.x,
+            speedBoost.y,
+            "#39ff88",
+            18,
+            3
+        );
 
         messageDisplay.textContent =
             "SPEED BOOST ACTIVATED!";
@@ -787,7 +947,7 @@ function updatePlayer() {
     );
 }
 
-// PHASE 19 - CHALLENGE
+// CHALLENGE
 function checkChallenge() {
     if (
         totalWaterCollected >= challengeTarget &&
@@ -808,13 +968,20 @@ function collectWater() {
     waterParcels = waterParcels.filter(parcel => {
         const dx = player.x - parcel.x;
         const dy = player.y - parcel.y;
-
         const distance = Math.sqrt(dx * dx + dy * dy);
 
         if (distance < 35) {
             collectedWater++;
             totalWaterCollected++;
             score += 10;
+
+            createVisualParticles(
+                parcel.x,
+                parcel.y,
+                "#14caff",
+                14,
+                3
+            );
 
             unlockAchievement(
                 "First Water Collector",
@@ -878,11 +1045,14 @@ function updateTimer(deltaTime) {
         gameOver();
     }
 }
-// PHASE 22 - UPDATE GAME STATE
+
+// UPDATE GAME STATE
 function setGameState(newState) {
     gameState = newState;
-    gameRunning = newState === GAME_STATES.READY ||
-                  newState === GAME_STATES.PLAYING;
+
+    gameRunning =
+        newState === GAME_STATES.READY ||
+        newState === GAME_STATES.PLAYING;
 
     updateGameControlButtons();
 }
@@ -913,12 +1083,14 @@ function createGameControls() {
     restartButton.id = "phase22RestartBtn";
     restartButton.textContent = "↻ Restart";
     restartButton.style.cssText = controlStyle;
+
     restartButton.addEventListener("click", () => {
         startGame(level);
     });
 
     const controls = document.createElement("div");
     controls.id = "phase22GameControls";
+
     controls.style.cssText = `
         position: fixed;
         top: 12px;
@@ -929,27 +1101,35 @@ function createGameControls() {
 
     controls.appendChild(pauseButton);
     controls.appendChild(restartButton);
+
     document.body.appendChild(controls);
 }
 
 function updateGameControlButtons() {
-    const controls = document.getElementById("phase22GameControls");
+    const controls =
+        document.getElementById("phase22GameControls");
+
     if (!controls) return;
 
-    const active = gameState === GAME_STATES.READY ||
-                   gameState === GAME_STATES.PLAYING ||
-                   gameState === GAME_STATES.PAUSED;
+    const active =
+        gameState === GAME_STATES.READY ||
+        gameState === GAME_STATES.PLAYING ||
+        gameState === GAME_STATES.PAUSED;
 
     controls.style.display = active ? "block" : "none";
 
     if (pauseButton) {
         pauseButton.textContent =
-            gameState === GAME_STATES.PAUSED ? "▶ Resume" : "⏸ Pause";
+            gameState === GAME_STATES.PAUSED
+                ? "▶ Resume"
+                : "⏸ Pause";
 
-        pauseButton.disabled = gameState === GAME_STATES.READY;
+        pauseButton.disabled =
+            gameState === GAME_STATES.READY;
     }
 }
 
+// DRAW STATE OVERLAY
 function drawStateOverlay(title, subtitle) {
     ctx.save();
 
@@ -959,11 +1139,21 @@ function drawStateOverlay(title, subtitle) {
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffd45c";
     ctx.font = "bold 42px Arial";
-    ctx.fillText(title, canvas.width / 2, canvas.height / 2 - 12);
+
+    ctx.fillText(
+        title,
+        canvas.width / 2,
+        canvas.height / 2 - 12
+    );
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "18px Arial";
-    ctx.fillText(subtitle, canvas.width / 2, canvas.height / 2 + 28);
+
+    ctx.fillText(
+        subtitle,
+        canvas.width / 2,
+        canvas.height / 2 + 28
+    );
 
     ctx.textAlign = "left";
     ctx.restore();
@@ -994,6 +1184,7 @@ function togglePause() {
     }
 }
 
+// DRAW PAUSE SCREEN
 function drawPauseScreen() {
     drawMine();
     drawCistern();
@@ -1012,7 +1203,6 @@ function drawPauseScreen() {
         "Press P or click Resume to continue"
     );
 }
-
 // RESTART CURRENT LEVEL
 function restartCurrentLevel() {
     startGame(level);
@@ -1023,8 +1213,7 @@ function gameOver() {
     setGameState(GAME_STATES.GAME_OVER);
     cancelAnimationFrame(animationId);
 
-    messageDisplay.textContent =
-        "TIME UP! TRY AGAIN!";
+    messageDisplay.textContent = "TIME UP! TRY AGAIN!";
 
     document.getElementById("finalScore").textContent =
         score + " - Time Up!";
@@ -1034,13 +1223,14 @@ function gameOver() {
 
     document.getElementById("playLevel2Btn").disabled =
         !level2Unlocked;
+
+    animateScreen(completeScreen);
 }
 
 // TOGGLE PUMP
 function togglePump() {
     const dx = player.x - 600;
     const dy = player.y - 297;
-
     const distance = Math.sqrt(dx * dx + dy * dy);
 
     if (distance > 150) {
@@ -1062,7 +1252,6 @@ function togglePump() {
 function transferWater() {
     const dx = player.x - 600;
     const dy = player.y - 297;
-
     const distance = Math.sqrt(dx * dx + dy * dy);
 
     if (distance > 150) {
@@ -1091,6 +1280,8 @@ function transferWater() {
     collectedWater--;
     transferredWater++;
     score += 20;
+
+    createVisualParticles(600, 297, "#14caff", 12, 3);
 
     unlockAchievement(
         "Pump Operator",
@@ -1138,9 +1329,11 @@ function completeLevel() {
 
     document.getElementById("playLevel2Btn").disabled =
         !level2Unlocked;
+
+    animateScreen(completeScreen);
 }
 
-// PHASE 22 - GAME LOOP WITH READY COUNTDOWN
+// GAME LOOP
 function gameLoop(timestamp = 0) {
     if (!gameRunning) return;
 
@@ -1152,6 +1345,8 @@ function gameLoop(timestamp = 0) {
 
     // READY STATE
     if (gameState === GAME_STATES.READY) {
+        updateVisualEffects(deltaTime);
+
         drawMine();
         drawCistern();
         drawPump();
@@ -1161,6 +1356,7 @@ function gameLoop(timestamp = 0) {
         drawFallingRocks();
         drawSpeedBoost();
         drawVehicle();
+        drawVisualEffects();
 
         readyCountdownTimer += deltaTime;
 
@@ -1189,6 +1385,7 @@ function gameLoop(timestamp = 0) {
 
     if (gameState !== GAME_STATES.PLAYING) return;
 
+    updateVisualEffects(deltaTime);
     updateTimer(deltaTime);
 
     if (gameState !== GAME_STATES.PLAYING) return;
@@ -1236,6 +1433,7 @@ function gameLoop(timestamp = 0) {
     drawTimer();
 
     drawAchievementNotification();
+    drawVisualEffects();
 
     animationId = requestAnimationFrame(gameLoop);
 }
@@ -1250,6 +1448,8 @@ function startGame(selectedLevel = 1) {
     homeScreen.classList.add("hidden");
     completeScreen.classList.add("hidden");
     gameScreen.classList.remove("hidden");
+
+    animateScreen(gameScreen);
 
     messageDisplay.textContent =
         level === 1
@@ -1269,7 +1469,6 @@ function startGame(selectedLevel = 1) {
 // STOP GAME
 function stopGame() {
     setGameState(GAME_STATES.HOME);
-
     cancelAnimationFrame(animationId);
 }
 
@@ -1280,6 +1479,8 @@ function goHome() {
     gameScreen.classList.add("hidden");
     completeScreen.classList.add("hidden");
     homeScreen.classList.remove("hidden");
+
+    animateScreen(homeScreen);
 }
 
 // BUTTONS
@@ -1341,6 +1542,8 @@ document.addEventListener("keyup", event => {
 });
 
 // INITIAL SETUP
+injectPhase23Styles();
+
 document.getElementById("playLevel2Btn").disabled =
     !level2Unlocked;
 
