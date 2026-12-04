@@ -44,6 +44,14 @@
       </div>
 
       <canvas id="gameCanvas" width="800" height="500"></canvas>
+      <div id="endGameOverlay" class="end-game-overlay hidden">
+    <h2 id="endGameTitle">LEVEL COMPLETED!</h2>
+    <p id="endGameMessage">Well done!</p>
+    <p>Final Score: <b id="endGameScore">0</b></p>
+
+    <button id="replayCurrentBtn">↻ Replay Level</button>
+    <button id="nextLevelBtn" class="hidden">Next Level</button>
+</div>
       <p id="message">Collect water parcels and reach the pump.</p>
       <p class="controls">Arrow Keys: Move | E: Pump / Transfer</p>
       <button id="homeBtn">Home</button>

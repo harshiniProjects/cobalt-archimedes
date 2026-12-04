@@ -263,7 +263,7 @@ function resetGame() {
 
     maxWater = level === 1 ? 5 : 8;
     challengeTarget = maxWater;
-    gameTime = level === 1 ? 60 : 90;
+    gameTime = level === 1 ? 60 : 30;
 
     player.speed = level === 1 ? 3 : 3.5;
     normalPlayerSpeed = player.speed;
@@ -1226,16 +1226,23 @@ function gameOver() {
 
     messageDisplay.textContent = "TIME UP! TRY AGAIN!";
 
-    document.getElementById("finalScore").textContent =
-        score + " - Time Up!";
+    document.getElementById("endGameTitle").textContent =
+        "GAME OVER!";
 
-    gameScreen.classList.add("hidden");
-    completeScreen.classList.remove("hidden");
+    document.getElementById("endGameMessage").textContent =
+        "Time is up! Try again.";
 
-    document.getElementById("playLevel2Btn").disabled =
-        !level2Unlocked;
+    document.getElementById("endGameScore").textContent = score;
 
-    animateScreen(completeScreen);
+    document.getElementById("replayCurrentBtn").textContent =
+        "↻ Replay Level";
+
+    document.getElementById("nextLevelBtn").classList.add("hidden");
+
+    gameScreen.classList.remove("hidden");
+    completeScreen.classList.add("hidden");
+
+    document.getElementById("endGameOverlay").classList.remove("hidden");
 }
 
 // TOGGLE PUMP
@@ -1318,9 +1325,8 @@ function handleEKey() {
     }
 }
 
-// COMPLETE LEVEL
 
-// PHASE 23 - AUTOMATIC LEVEL UNLOCK
+
 function completeLevel() {
     setGameState(GAME_STATES.LEVEL_COMPLETED);
     cancelAnimationFrame(animationId);
@@ -1333,38 +1339,32 @@ function completeLevel() {
             "true"
         );
 
-        messageDisplay.textContent =
-            "LEVEL 1 COMPLETED! LEVEL 2 STARTING...";
+        document.getElementById("endGameTitle").textContent =
+            "LEVEL 1 COMPLETED!";
 
-        document.getElementById("finalScore").textContent =
-            score;
+        document.getElementById("endGameMessage").textContent =
+            "Excellent! Level 2 is unlocked.";
 
-        gameScreen.classList.add("hidden");
-        completeScreen.classList.remove("hidden");
-
-        animateScreen(completeScreen);
-
-        // Automatically start Level 2 after 2 seconds
-        setTimeout(() => {
-            startGame(2);
-        }, 2000);
+        document.getElementById("nextLevelBtn").classList.remove("hidden");
 
     } else {
-        messageDisplay.textContent =
-            "CONGRATULATIONS! ALL LEVELS COMPLETED!";
+        document.getElementById("endGameTitle").textContent =
+            "LEVEL 2 COMPLETED!";
 
-        document.getElementById("finalScore").textContent =
-            score;
+        document.getElementById("endGameMessage").textContent =
+            "Congratulations! You completed the game.";
 
-        gameScreen.classList.add("hidden");
-        completeScreen.classList.remove("hidden");
-
-        animateScreen(completeScreen);
+        document.getElementById("nextLevelBtn").classList.add("hidden");
     }
 
-    document.getElementById("playLevel2Btn").disabled =
-        !level2Unlocked;
+    document.getElementById("endGameScore").textContent = score;
+
+    gameScreen.classList.remove("hidden");
+    completeScreen.classList.add("hidden");
+
+    document.getElementById("endGameOverlay").classList.remove("hidden");
 }
+
 // GAME LOOP
 function gameLoop(timestamp = 0) {
     if (!gameRunning) return;
@@ -1480,7 +1480,7 @@ function startGame(selectedLevel = 1) {
     homeScreen.classList.add("hidden");
     completeScreen.classList.add("hidden");
     gameScreen.classList.remove("hidden");
-
+document.getElementById("endGameOverlay").classList.add("hidden");
     animateScreen(gameScreen);
 
     messageDisplay.textContent =
@@ -1536,8 +1536,15 @@ document.getElementById("playLevel2Btn").addEventListener("click", () => {
     if (level2Unlocked) {
         startGame(2);
     }
+});document.getElementById("replayCurrentBtn").addEventListener("click", () => {
+    startGame(level);
 });
 
+document.getElementById("nextLevelBtn").addEventListener("click", () => {
+    if (level === 1 && level2Unlocked) {
+        startGame(2);
+    }
+});
 // KEYBOARD CONTROLS
 document.addEventListener("keydown", event => {
     if (

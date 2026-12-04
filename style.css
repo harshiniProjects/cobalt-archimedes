@@ -138,3 +138,48 @@ canvas {
 .achievement-box p {
     margin: 8px 0;
 }
+#gameScreen {
+    position: relative;
+}
+
+.end-game-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 100;
+    background: rgba(0, 0, 0, 0.88);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    text-align: center;
+    border-radius: 12px;
+}
+
+.end-game-overlay.hidden {
+    display: none;
+}
+
+.end-game-overlay h2 {
+    color: #ffd700;
+    font-size: 32px;
+}
+
+.end-game-overlay p {
+    color: white;
+    font-size: 18px;
+}
+
+.end-game-overlay button {
+    padding: 12px 25px;
+    border: none;
+    border-radius: 8px;
+    background: #1686c5;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.end-game-overlay button:hover {
+    background: #0d5f91;
+}
