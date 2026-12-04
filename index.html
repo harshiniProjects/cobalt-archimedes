@@ -4,47 +4,49 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>COBALT ARCHIMEDES</title>
+    <title>Cobalt Archimedes</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <header>
-        <h1>COBALT ARCHIMEDES</h1>
-        <p>Underground Mining Adventure</p>
-    </header>
+    <div class="container">
+        <header>
+            <h1>COBALT ARCHIMEDES</h1>
+            <p>Underground Mining Adventure</p>
+        </header>
 
-    <main>
         <section id="homeScreen" class="screen">
-            <h2>Welcome to Cobalt Archimedes</h2>
-            <p>Explore the underground mine and operate powerful machines.</p>
+            <h2>Welcome, Miner!</h2>
+            <p>Explore the underground mine and collect water parcels.</p>
             <button id="startBtn">Start Game</button>
             <button id="instructionsBtn">Instructions</button>
         </section>
 
         <section id="instructionsScreen" class="screen hidden">
             <h2>How to Play</h2>
-            <p>Use Arrow Keys to control your mining vehicle.</p>
-            <p>Move near the blue water parcels to collect them.</p>
+            <p>Arrow Keys – Move the mining vehicle</p>
+            <p>Collect all 5 water parcels.</p>
+            <p>Move near the Archimedes pump and press E to transfer water.</p>
+            <p>Fill the Upper Cistern with water!</p>
             <button id="backBtn">Back</button>
         </section>
 
-        <section id="gameScreen" class="screen hidden">
-            <h2>Underground Mine</h2>
-
-            <div class="game-info">
-                <p>Water Collected: <span id="waterCount">0</span> / 5</p>
-                <p id="message">Explore the mine and collect water!</p>
+        <section id="gameScreen" class="hidden">
+            <div class="hud">
+                <span>Collected: <strong id="waterCount">0</strong>/5</span>
+                <span>Cistern: <strong id="cisternCount">0</strong>/5</span>
             </div>
+
+            <p id="message">Collect the water parcels!</p>
 
             <canvas id="gameCanvas" width="800" height="500"></canvas>
 
-            <p class="controls">Arrow Keys - Move Vehicle</p>
-            <p class="physics-info">Screw Pump: Rotating</p>
-
-            <button id="homeBtn">Home</button>
+            <div class="game-controls">
+                <p>Arrow Keys: Move | E: Transfer Water</p>
+                <button id="homeBtn">Back to Home</button>
+            </div>
         </section>
-    </main>
+    </div>
 
     <script src="script.js"></script>
 </body>

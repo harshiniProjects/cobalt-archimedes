@@ -12,101 +12,101 @@ body {
     text-align: center;
 }
 
-header {
-    padding: 25px;
-    background: #172b3a;
-    border-bottom: 3px solid #00bcd4;
+.container {
+    width: 90%;
+    max-width: 900px;
+    margin: 30px auto;
 }
 
 header h1 {
-    color: #00d9ff;
+    color: #45c4e8;
     letter-spacing: 3px;
+    margin-bottom: 8px;
 }
 
 header p {
-    margin-top: 8px;
-    color: #b7c9d6;
-}
-
-main {
-    padding: 30px 15px;
+    color: #a9bdc9;
+    margin-bottom: 25px;
 }
 
 .screen {
-    max-width: 900px;
+    background: #1c2c38;
+    padding: 35px 20px;
+    border-radius: 12px;
     margin: 20px auto;
+}
+
+.screen h2 {
+    color: #54d6f5;
+    margin-bottom: 20px;
+}
+
+.screen p {
+    margin: 14px 0;
+    color: #d5e2e9;
+}
+
+button {
+    background: #159bc0;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    margin: 12px 6px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+}
+
+button:hover {
+    background: #08799a;
 }
 
 .hidden {
     display: none;
 }
 
-h2 {
-    margin-bottom: 20px;
-    color: #00d9ff;
+.hud {
+    display: flex;
+    justify-content: space-around;
+    background: #203746;
+    padding: 14px;
+    margin: 15px 0;
+    border-radius: 8px;
+    color: #65dcf7;
+    font-size: 17px;
 }
 
-p {
+#message {
+    color: #f5d76e;
     margin: 12px;
-}
-
-button {
-    padding: 12px 25px;
-    margin: 12px 6px;
-    background: #00a6c7;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    font-size: 16px;
-    cursor: pointer;
-}
-
-button:hover {
-    background: #007f99;
+    min-height: 20px;
 }
 
 canvas {
     display: block;
     width: 100%;
     max-width: 800px;
-    margin: auto;
     background: #18232d;
-    border: 3px solid #00bcd4;
+    border: 3px solid #58717e;
     border-radius: 8px;
+    margin: auto;
 }
 
-.controls {
-    color: #a9c8d8;
-    font-weight: bold;
+.game-controls {
+    margin-top: 15px;
+    color: #b9cbd5;
 }
 
-.physics-info {
-    color: #00d9ff;
-    font-size: 14px;
+.game-controls p {
+    margin: 10px;
 }
 
-.game-info {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 15px;
-    align-items: center;
-}
+@media (max-width: 600px) {
+    .hud {
+        font-size: 14px;
+    }
 
-.game-info p {
-    background: #203747;
-    border: 1px solid #00a6c7;
-    border-radius: 6px;
-    padding: 10px 15px;
-    color: #d9f7ff;
-}
-
-#waterCount {
-    color: #62e8ff;
-    font-weight: bold;
-}
-
-#message {
-    color: #ffe18a;
-    font-weight: bold;
+    .container {
+        width: 96%;
+    }
 }
