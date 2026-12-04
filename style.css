@@ -1,117 +1,58 @@
 
 * {
-  margin: 0;
-  padding: 0;
   box-sizing: border-box;
 }
 
 body {
+  margin: 0;
   min-height: 100vh;
-  background: #101820;
-  color: #eaf2f5;
+  background: #071522;
+  color: #e8f5ff;
   font-family: Arial, sans-serif;
+  text-align: center;
 }
 
-.app {
-  width: min(950px, 95%);
+.game-container {
+  width: 95%;
+  max-width: 950px;
   margin: 25px auto;
 }
 
-.topbar {
-  text-align: center;
-  margin-bottom: 22px;
-}
-
-.topbar h1 {
-  color: #54d6e8;
+h1 {
+  color: #55d6ff;
   letter-spacing: 3px;
-  font-size: 30px;
-}
-
-.topbar p {
-  color: #a9bac4;
-  margin-top: 7px;
 }
 
 .screen {
-  background: #1b2a35;
-  border: 1px solid #34505e;
-  border-radius: 14px;
-  padding: 22px;
+  background: #10283b;
+  border: 2px solid #236080;
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 20px;
 }
 
 .hidden {
-  display: none !important;
-}
-
-.panel {
-  max-width: 600px;
-  margin: 30px auto;
-  text-align: center;
-  padding: 30px 20px;
-  background: #243946;
-  border-radius: 12px;
-}
-
-.panel h2 {
-  color: #61d9e8;
-  margin-bottom: 15px;
-}
-
-.panel p {
-  color: #c6d5dc;
-  line-height: 1.6;
-  margin-bottom: 15px;
+  display: none;
 }
 
 button {
-  background: #087f9b;
+  background: #087ca7;
   color: white;
   border: none;
-  padding: 12px 18px;
+  padding: 12px 22px;
+  margin: 8px;
   border-radius: 7px;
-  margin: 7px;
   cursor: pointer;
-  font-size: 14px;
   font-weight: bold;
 }
 
-button:hover:not(:disabled) {
-  background: #0ca6c5;
+button:hover {
+  background: #09a6d5;
 }
 
 button:disabled {
-  background: #53616a;
-  color: #c0c8cc;
+  background: #52616b;
   cursor: not-allowed;
-}
-
-.secondary {
-  background: #455a64;
-}
-
-.level-selection {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  margin: 20px 0 10px;
-}
-
-.hint {
-  font-size: 13px;
-  color: #f0ca70 !important;
-}
-
-.instructions {
-  margin: 15px auto;
-  padding: 14px;
-  background: #172832;
-  border-radius: 8px;
-}
-
-.instructions p {
-  margin: 7px 0;
-  font-size: 14px;
 }
 
 .hud {
@@ -120,90 +61,41 @@ button:disabled {
   flex-wrap: wrap;
   gap: 12px;
   padding: 12px;
-  background: #13232d;
+  background: #071522;
   border-radius: 8px;
-  margin-bottom: 12px;
-}
-
-.hud span {
-  color: #b9cbd3;
-}
-
-.hud b {
-  color: #65e0ed;
 }
 
 .progress-area {
-  margin-bottom: 12px;
-}
-
-.progress-track {
-  height: 10px;
-  background: #40545e;
-  border-radius: 20px;
+  height: 12px;
+  background: #263b4a;
+  margin: 12px 0;
+  border-radius: 10px;
   overflow: hidden;
 }
 
 #progressBar {
-  height: 100%;
   width: 0%;
-  background: #36c6a0;
+  height: 100%;
+  background: #25d9ff;
   transition: width 0.2s;
-}
-
-#progressText {
-  text-align: right;
-  font-size: 12px;
-  color: #b9cbd3;
-  margin-top: 5px;
 }
 
 canvas {
   display: block;
   width: 100%;
-  height: auto;
-  background: #17232b;
-  border: 2px solid #55717d;
+  max-width: 800px;
+  margin: auto;
+  background: #172b37;
+  border: 3px solid #527487;
   border-radius: 8px;
 }
 
-.game-footer {
-  text-align: center;
-  margin-top: 12px;
-}
-
-.game-footer p {
-  margin: 8px;
-  color: #c5d5dc;
-}
-
-#messageDisplay {
-  color: #63d8e6;
+#message {
+  color: #70e5ff;
   font-weight: bold;
 }
 
-.result-panel {
-  margin-top: 55px;
-}
-
-.result-panel h2 {
-  font-size: 27px;
-}
-
-@media (max-width: 600px) {
-  .topbar h1 {
-    font-size: 23px;
-  }
-
-  .screen {
-    padding: 12px;
-  }
-
-  .hud {
-    justify-content: flex-start;
-  }
-
-  button {
-    padding: 10px 12px;
-  }
+.controls {
+  color: #b8cbd8;
+  font-size: 14px;
 }
