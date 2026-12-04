@@ -2,94 +2,76 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cobalt Archimedes</title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>COBALT ARCHIMEDES</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <header>
-            <h1>COBALT ARCHIMEDES</h1>
-            <p>Underground Mining Adventure</p>
-        </header>
+  <main class="app">
+    <header class="topbar">
+      <h1>COBALT ARCHIMEDES</h1>
+      <p>Underground Mining Adventure</p>
+    </header>
 
-        <section id="homeScreen" class="screen">
-            <h2>Welcome, Miner!</h2>
-            <p>Explore the underground mine and complete your mission.</p>
-            <button id="startBtn">Start Game</button>
-            <button id="instructionsBtn">Instructions</button>
-        </section>
+    <section id="homeScreen" class="screen">
+      <div class="panel">
+        <h2>Welcome, Miner!</h2>
+        <p>Explore the mine, collect water and operate the Archimedes screw pump.</p>
 
-        <section id="instructionsScreen" class="screen hidden">
-            <h2>How to Play</h2>
-            <p>Arrow Keys – Move the mining vehicle</p>
-            <p>Collect all 5 water parcels.</p>
-            <p>Move near the Archimedes pump and press E.</p>
-            <p>Fill the Upper Cistern to complete Level 1.</p>
-            <button id="backBtn">Back</button>
-        </section>
+        <div class="level-selection">
+          <button id="level1Btn">Level 1 – Water Collection</button>
+          <button id="level2Btn" disabled>Level 2 – Locked</button>
+        </div>
 
-        <section id="gameScreen" class="hidden">
-            <div class="hud">
-                <div class="hud-item">
-                    <span>LEVEL</span>
-                    <strong id="levelDisplay">1</strong>
-                </div>
-                <div class="hud-item">
-                    <span>SCORE</span>
-                    <strong id="scoreDisplay">0</strong>
-                </div>
-                <div class="hud-item">
-                    <span>COLLECTED</span>
-                    <strong id="waterCount">0/5</strong>
-                </div>
-                <div class="hud-item">
-                    <span>CISTERN</span>
-                    <strong id="cisternCount">0/5</strong>
-                </div>
-            </div>
+        <p id="unlockMessage" class="hint">Complete Level 1 to unlock Level 2.</p>
 
-            <div class="progress-section">
-                <div class="progress-heading">
-                    <span>Upper Cistern Progress</span>
-                    <strong id="progressText">0%</strong>
-                </div>
-                <div class="progress-track">
-                    <div id="progressBar"></div>
-                </div>
-            </div>
+        <button id="instructionsBtn" class="secondary">Instructions</button>
+        <div id="instructions" class="instructions hidden">
+          <p>Arrow keys – Move the mining vehicle</p>
+          <p>Collect all water parcels by moving near them.</p>
+          <p>Move near the pump and press E to transfer water.</p>
+          <p>Transfer 5 water parcels to complete Level 1.</p>
+        </div>
+      </div>
+    </section>
 
-            <div class="mission-panel">
-                <span>LEVEL 1 OBJECTIVE</span>
-                <p id="missionStatus">Collect 5 water parcels and fill the cistern.</p>
-            </div>
+    <section id="gameScreen" class="screen hidden">
+      <div class="hud">
+        <span>Level: <b id="levelDisplay">1</b></span>
+        <span>Score: <b id="scoreDisplay">0</b></span>
+        <span>Collected: <b id="waterDisplay">0</b></span>
+        <span>Cistern: <b id="cisternDisplay">0 / 5</b></span>
+      </div>
 
-            <p id="message">Explore the mine and collect water!</p>
+      <div class="progress-area">
+        <div class="progress-track">
+          <div id="progressBar"></div>
+        </div>
+        <p id="progressText">0% completed</p>
+      </div>
 
-            <canvas id="gameCanvas" width="800" height="500"></canvas>
+      <canvas id="gameCanvas" width="800" height="500"></canvas>
 
-            <div class="game-controls">
-                <p>Arrow Keys: Move | E: Transfer Water</p>
-                <button id="homeBtn">Back to Home</button>
-            </div>
-        </section>
+      <div class="game-footer">
+        <p id="messageDisplay">Collect the water parcels!</p>
+        <p>Move: Arrow Keys | Transfer water: E</p>
+        <button id="gameHomeBtn" class="secondary">Back to Home</button>
+      </div>
+    </section>
 
-        <section id="completeScreen" class="screen hidden">
-            <h2>LEVEL 1 COMPLETED!</h2>
-            <p>Excellent work, Miner!</p>
-            <p>You successfully filled the Upper Cistern.</p>
-            <div class="result-panel">
-                <p>Final Score</p>
-                <strong id="finalScore">0</strong>
-                <p>Water Transferred: 5/5</p>
-            </div>
-            <button id="replayBtn">Replay Level 1</button>
-            <button id="completeHomeBtn">Home</button>
-            <p class="coming-soon">Level 2 unlocks in the next phase!</p>
-        </section>
-    </div>
+    <section id="completeScreen" class="screen hidden">
+      <div class="panel result-panel">
+        <h2 id="completeTitle">LEVEL COMPLETED!</h2>
+        <p id="finalScore">Final Score: 0</p>
+        <p id="completeMessage">Mission completed successfully!</p>
+        <button id="nextLevelBtn">Play Level 2</button>
+        <button id="replayBtn" class="secondary">Replay Level</button>
+        <button id="completeHomeBtn" class="secondary">Home</button>
+      </div>
+    </section>
+  </main>
 
-    <script src="script.js"></script>
+  <script src="script.js"></script>
 </body>
 </html>
