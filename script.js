@@ -963,6 +963,7 @@ function checkChallenge() {
     }
 }
 
+
 // COLLECT WATER
 function collectWater() {
     waterParcels = waterParcels.filter(parcel => {
@@ -975,12 +976,22 @@ function collectWater() {
             totalWaterCollected++;
             score += 10;
 
+            // Blue water particle animation
             createVisualParticles(
                 parcel.x,
                 parcel.y,
                 "#14caff",
                 14,
                 3
+            );
+
+            // Water collection score animation
+            createVisualParticles(
+                parcel.x,
+                parcel.y - 15,
+                "#ffffff",
+                6,
+                2
             );
 
             unlockAchievement(
