@@ -8,7 +8,6 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
     <div class="container">
         <header>
             <h1>COBALT ARCHIMEDES</h1>
@@ -27,28 +26,24 @@
             <p>Arrow Keys – Move the mining vehicle</p>
             <p>Collect all 5 water parcels.</p>
             <p>Move near the Archimedes pump and press E to transfer water.</p>
-            <p>Fill the Upper Cistern with water!</p>
+            <p>Fill the Upper Cistern to complete the mission.</p>
             <button id="backBtn">Back</button>
         </section>
 
         <section id="gameScreen" class="hidden">
-
             <div class="hud">
                 <div class="hud-item">
                     <span>LEVEL</span>
                     <strong id="levelDisplay">1</strong>
                 </div>
-
                 <div class="hud-item">
                     <span>SCORE</span>
                     <strong id="scoreDisplay">0</strong>
                 </div>
-
                 <div class="hud-item">
                     <span>COLLECTED</span>
                     <strong id="waterCount">0/5</strong>
                 </div>
-
                 <div class="hud-item">
                     <span>CISTERN</span>
                     <strong id="cisternCount">0/5</strong>
@@ -60,18 +55,17 @@
                     <span>Upper Cistern Progress</span>
                     <strong id="progressText">0%</strong>
                 </div>
-
                 <div class="progress-track">
                     <div id="progressBar"></div>
                 </div>
             </div>
 
             <div class="mission-panel">
-                <span>MISSION STATUS</span>
-                <p id="missionStatus">Collect 5 water parcels.</p>
+                <span>LEVEL 1 OBJECTIVE</span>
+                <p id="missionStatus">Collect 5 water parcels and fill the cistern.</p>
             </div>
 
-            <p id="message">Collect the water parcels!</p>
+            <p id="message">Explore the mine and collect water!</p>
 
             <canvas id="gameCanvas" width="800" height="500"></canvas>
 

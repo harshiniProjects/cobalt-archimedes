@@ -60,6 +60,31 @@ const initialWaterParcels = [
 
 let waterParcels = [];
 
+// Phase 14: Level 1 mine layout
+const mineZones = [
+    {
+        x: 55,
+        y: 75,
+        width: 250,
+        height: 160,
+        label: "MINING ZONE"
+    },
+    {
+        x: 55,
+        y: 280,
+        width: 360,
+        height: 150,
+        label: "WATER COLLECTION"
+    },
+    {
+        x: 445,
+        y: 180,
+        width: 300,
+        height: 250,
+        label: "PUMP STATION"
+    }
+];
+
 function updateHUD() {
     waterCountDisplay.textContent = collectedWater + "/" + maxWater;
     cisternCountDisplay.textContent = transferredWater + "/" + maxWater;
@@ -92,9 +117,7 @@ function resetPlayer() {
 }
 
 function resetWater() {
-    waterParcels = initialWaterParcels.map(parcel => ({
-        ...parcel
-    }));
+    waterParcels = initialWaterParcels.map(parcel => ({ ...parcel }));
 
     collectedWater = 0;
     transferredWater = 0;
@@ -114,7 +137,7 @@ function startGame() {
 
     pump.rotation = 0;
 
-    messageDisplay.textContent = "Collect the water parcels!";
+    messageDisplay.textContent = "Explore Level 1 and collect water!";
 
     gameRunning = true;
     gameLoop();
@@ -194,16 +217,13 @@ function collectWater() {
     waterParcels = waterParcels.filter(parcel => {
         const dx = player.x - parcel.x;
         const dy = player.y - parcel.y;
-        const distance = Math.hypot(dx, dy);
 
-        if (distance < 48) {
+        if (Math.hypot(dx, dy) < 48) {
             collectedWater++;
             score += 10;
 
             updateHUD();
-
-            messageDisplay.textContent =
-                "Water collected! +10 points";
+            messageDisplay.textContent = "Water collected! +10 points";
 
             return false;
         }
@@ -219,20 +239,17 @@ function transferWater() {
     );
 
     if (distance > 150) {
-        messageDisplay.textContent =
-            "Move closer to the pump and press E.";
+        messageDisplay.textContent = "Move closer to the pump and press E.";
         return;
     }
 
     if (collectedWater <= 0) {
-        messageDisplay.textContent =
-            "Collect water parcels first!";
+        messageDisplay.textContent = "Collect water parcels first!";
         return;
     }
 
     if (transferredWater >= maxWater) {
-        messageDisplay.textContent =
-            "Upper cistern is full!";
+        messageDisplay.textContent = "Upper cistern is full!";
         return;
     }
 
@@ -242,19 +259,19 @@ function transferWater() {
 
     updateHUD();
 
-    messageDisplay.textContent =
-        "Water transferred! +20 points";
+    messageDisplay.textContent = "Water transferred! +20 points";
 
     if (transferredWater === maxWater) {
-        messageDisplay.textContent =
-            "Mission Complete! Upper Cistern is full!";
+        messageDisplay.textContent = "Mission Complete! Upper Cistern is full!";
     }
 }
 
+// Draw background
 function drawMine() {
     ctx.fillStyle = "#18232d";
     ctx.fillRect(0, 0, 800, 500);
 
+    // Floor grid
     ctx.strokeStyle = "#293c48";
     ctx.lineWidth = 1;
 
@@ -272,36 +289,88 @@ function drawMine() {
         ctx.stroke();
     }
 
+    // Mine walls
     ctx.fillStyle = "#35434c";
     ctx.fillRect(0, 0, 800, 35);
     ctx.fillRect(0, 465, 800, 35);
     ctx.fillRect(0, 0, 35, 500);
     ctx.fillRect(765, 0, 35, 500);
 
+    drawMineZones();
+    drawMineEntrance();
+    drawMineExit();
+    drawRocks();
+    drawCrystals();
+}
+
+// Draw separate level zones
+function drawMineZones() {
+    mineZones.forEach(zone => {
+        ctx.strokeStyle = "#526b78";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(zone.x, zone.y, zone.width, zone.height);
+
+        ctx.fillStyle = "#a5bdc9";
+        ctx.font = "12px Arial";
+        ctx.fillText(zone.label, zone.x + 10, zone.y + 18);
+    });
+}
+
+function drawMineEntrance() {
+    ctx.fillStyle = "#d3a65a";
+    ctx.fillRect(55, 350, 12, 60);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "12px Arial";
+    ctx.fillText("ENTRANCE", 70, 365);
+}
+
+function drawMineExit() {
+    ctx.fillStyle = "#43c78d";
+    ctx.fillRect(720, 365, 15, 55);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "12px Arial";
+    ctx.fillText("EXIT", 700, 355);
+}
+
+function drawRocks() {
     ctx.fillStyle = "#59646b";
 
-    ctx.beginPath();
-    ctx.arc(90, 180, 22, 0, Math.PI * 2);
-    ctx.arc(175, 260, 18, 0, Math.PI * 2);
-    ctx.arc(350, 160, 24, 0, Math.PI * 2);
-    ctx.arc(710, 230, 20, 0, Math.PI * 2);
-    ctx.fill();
+    const rocks = [
+        [90, 180, 22],
+        [175, 260, 18],
+        [350, 160, 24],
+        [710, 230, 20],
+        [380, 320, 17],
+        [460, 410, 18]
+    ];
 
-    ctx.fillStyle = "#24bde5";
+    rocks.forEach(rock => {
+        ctx.beginPath();
+        ctx.arc(rock[0], rock[1], rock[2], 0, Math.PI * 2);
+        ctx.fill();
+    });
+}
 
-    ctx.beginPath();
-    ctx.moveTo(280, 300);
-    ctx.lineTo(295, 270);
-    ctx.lineTo(310, 300);
-    ctx.closePath();
-    ctx.fill();
+function drawCrystals() {
+    const crystals = [
+        [280, 300],
+        [680, 350],
+        [260, 140],
+        [370, 380]
+    ];
 
-    ctx.beginPath();
-    ctx.moveTo(680, 350);
-    ctx.lineTo(695, 320);
-    ctx.lineTo(710, 350);
-    ctx.closePath();
-    ctx.fill();
+    crystals.forEach(crystal => {
+        ctx.fillStyle = "#24bde5";
+
+        ctx.beginPath();
+        ctx.moveTo(crystal[0], crystal[1]);
+        ctx.lineTo(crystal[0] + 15, crystal[1] - 30);
+        ctx.lineTo(crystal[0] + 30, crystal[1]);
+        ctx.closePath();
+        ctx.fill();
+    });
 }
 
 function drawWheel(x, y) {
@@ -433,13 +502,7 @@ function drawWaterParcels() {
 
         ctx.fillStyle = "#18c9f5";
         ctx.beginPath();
-        ctx.arc(
-            parcel.x,
-            parcel.y + bob,
-            parcel.radius,
-            0,
-            Math.PI * 2
-        );
+        ctx.arc(parcel.x, parcel.y + bob, parcel.radius, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.restore();
