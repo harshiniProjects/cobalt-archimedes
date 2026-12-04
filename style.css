@@ -79,3 +79,8 @@ canvas {
     color: #a9c8d8;
     font-weight: bold;
 }
+
+.physics-info {
+    color: #00d9ff;
+    font-size: 14px;
+}

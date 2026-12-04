@@ -11,13 +11,19 @@ const homeBtn = document.getElementById("homeBtn");
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-// Player vehicle settings
+// Vehicle physics settings
 const player = {
     x: 400,
     y: 410,
     width: 100,
     height: 55,
-    speed: 4
+
+    velocityX: 0,
+    velocityY: 0,
+
+    acceleration: 0.18,
+    friction: 0.94,
+    maxSpeed: 3.5
 };
 
 // Keyboard controls
@@ -47,14 +53,20 @@ document.addEventListener("keyup", function(event) {
     }
 });
 
-// Home screen
+// Reset keyboard controls
+function resetKeys() {
+    Object.keys(keys).forEach(key => {
+        keys[key] = false;
+    });
+}
+
+// Start game
 startBtn.addEventListener("click", function() {
     homeScreen.classList.add("hidden");
     instructionsScreen.classList.add("hidden");
     gameScreen.classList.remove("hidden");
 
-    player.x = 400;
-    player.y = 410;
+    resetPlayer();
 
     gameRunning = true;
 
@@ -63,7 +75,7 @@ startBtn.addEventListener("click", function() {
     }
 });
 
-// Instructions screen
+// Instructions
 instructionsBtn.addEventListener("click", function() {
     homeScreen.classList.add("hidden");
     instructionsScreen.classList.remove("hidden");
@@ -75,18 +87,25 @@ backBtn.addEventListener("click", function() {
     homeScreen.classList.remove("hidden");
 });
 
-// Return home
+// Home button
 homeBtn.addEventListener("click", function() {
     gameRunning = false;
     animationId = null;
 
-    Object.keys(keys).forEach(key => {
-        keys[key] = false;
-    });
+    resetKeys();
 
     gameScreen.classList.add("hidden");
     homeScreen.classList.remove("hidden");
 });
+
+// Reset vehicle position and speed
+function resetPlayer() {
+    player.x = 400;
+    player.y = 410;
+
+    player.velocityX = 0;
+    player.velocityY = 0;
+}
 
 // Draw mine environment
 function drawMine() {
@@ -189,7 +208,7 @@ function drawVehicle(x, y) {
     ctx.fillText("CA-01", x - 15, y - 5);
 }
 
-// Draw vehicle wheels
+// Draw wheels
 function drawWheel(x, y) {
     ctx.fillStyle = "#111111";
     ctx.beginPath();
@@ -202,27 +221,71 @@ function drawWheel(x, y) {
     ctx.fill();
 }
 
-// Update vehicle position
+// Update vehicle physics
 function updatePlayer() {
-    if (keys.ArrowUp) {
-        player.y -= player.speed;
+    // Calculate movement direction
+    let directionX = 0;
+    let directionY = 0;
+
+    if (keys.ArrowLeft) directionX -= 1;
+    if (keys.ArrowRight) directionX += 1;
+    if (keys.ArrowUp) directionY -= 1;
+    if (keys.ArrowDown) directionY += 1;
+
+    // Normalize diagonal movement
+    if (directionX !== 0 && directionY !== 0) {
+        directionX *= 0.707;
+        directionY *= 0.707;
     }
 
-    if (keys.ArrowDown) {
-        player.y += player.speed;
+    // Apply acceleration
+    player.velocityX += directionX * player.acceleration;
+    player.velocityY += directionY * player.acceleration;
+
+    // Apply friction when slowing down
+    player.velocityX *= player.friction;
+    player.velocityY *= player.friction;
+
+    // Limit maximum speed
+    player.velocityX = Math.max(
+        -player.maxSpeed,
+        Math.min(player.maxSpeed, player.velocityX)
+    );
+
+    player.velocityY = Math.max(
+        -player.maxSpeed,
+        Math.min(player.maxSpeed, player.velocityY)
+    );
+
+    // Update position using velocity
+    player.x += player.velocityX;
+    player.y += player.velocityY;
+
+    // Mine boundary limits
+    const minX = 80;
+    const maxX = 720;
+    const minY = 80;
+    const maxY = 410;
+
+    if (player.x < minX) {
+        player.x = minX;
+        player.velocityX = 0;
     }
 
-    if (keys.ArrowLeft) {
-        player.x -= player.speed;
+    if (player.x > maxX) {
+        player.x = maxX;
+        player.velocityX = 0;
     }
 
-    if (keys.ArrowRight) {
-        player.x += player.speed;
+    if (player.y < minY) {
+        player.y = minY;
+        player.velocityY = 0;
     }
 
-    // Keep vehicle inside mine boundaries
-    player.x = Math.max(80, Math.min(720, player.x));
-    player.y = Math.max(80, Math.min(410, player.y));
+    if (player.y > maxY) {
+        player.y = maxY;
+        player.velocityY = 0;
+    }
 }
 
 // Main game loop
