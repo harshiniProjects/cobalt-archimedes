@@ -25,6 +25,22 @@ let animationId = null;
 let pumpActive = false;
 let pumpRotation = 0;
 
+// PHASE 22 - GAME STATES
+const GAME_STATES = {
+    HOME: "HOME",
+    READY: "READY",
+    PLAYING: "PLAYING",
+    PAUSED: "PAUSED",
+    LEVEL_COMPLETED: "LEVEL_COMPLETED",
+    GAME_OVER: "GAME_OVER"
+};
+
+let gameState = GAME_STATES.HOME;
+let readyCountdown = 3;
+let readyCountdownTimer = 0;
+let pauseButton = null;
+let restartButton = null;
+
 let level2Unlocked =
     localStorage.getItem("cobaltLevel2Unlocked") === "true";
 
@@ -862,11 +878,149 @@ function updateTimer(deltaTime) {
         gameOver();
     }
 }
+// PHASE 22 - UPDATE GAME STATE
+function setGameState(newState) {
+    gameState = newState;
+    gameRunning = newState === GAME_STATES.READY ||
+                  newState === GAME_STATES.PLAYING;
+
+    updateGameControlButtons();
+}
+
+// CREATE PAUSE AND RESTART BUTTONS
+function createGameControls() {
+    if (pauseButton && restartButton) return;
+
+    const controlStyle = `
+        padding: 10px 16px;
+        border: 1px solid #6ccff6;
+        border-radius: 8px;
+        background: #102b3b;
+        color: white;
+        font-weight: bold;
+        cursor: pointer;
+        margin: 4px;
+        z-index: 1000;
+    `;
+
+    pauseButton = document.createElement("button");
+    pauseButton.id = "phase22PauseBtn";
+    pauseButton.textContent = "⏸ Pause";
+    pauseButton.style.cssText = controlStyle;
+    pauseButton.addEventListener("click", togglePause);
+
+    restartButton = document.createElement("button");
+    restartButton.id = "phase22RestartBtn";
+    restartButton.textContent = "↻ Restart";
+    restartButton.style.cssText = controlStyle;
+    restartButton.addEventListener("click", () => {
+        startGame(level);
+    });
+
+    const controls = document.createElement("div");
+    controls.id = "phase22GameControls";
+    controls.style.cssText = `
+        position: fixed;
+        top: 12px;
+        right: 16px;
+        display: none;
+        z-index: 1000;
+    `;
+
+    controls.appendChild(pauseButton);
+    controls.appendChild(restartButton);
+    document.body.appendChild(controls);
+}
+
+function updateGameControlButtons() {
+    const controls = document.getElementById("phase22GameControls");
+    if (!controls) return;
+
+    const active = gameState === GAME_STATES.READY ||
+                   gameState === GAME_STATES.PLAYING ||
+                   gameState === GAME_STATES.PAUSED;
+
+    controls.style.display = active ? "block" : "none";
+
+    if (pauseButton) {
+        pauseButton.textContent =
+            gameState === GAME_STATES.PAUSED ? "▶ Resume" : "⏸ Pause";
+
+        pauseButton.disabled = gameState === GAME_STATES.READY;
+    }
+}
+
+function drawStateOverlay(title, subtitle) {
+    ctx.save();
+
+    ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffd45c";
+    ctx.font = "bold 42px Arial";
+    ctx.fillText(title, canvas.width / 2, canvas.height / 2 - 12);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "18px Arial";
+    ctx.fillText(subtitle, canvas.width / 2, canvas.height / 2 + 28);
+
+    ctx.textAlign = "left";
+    ctx.restore();
+}
+
+// PAUSE / RESUME GAME
+function togglePause() {
+    if (gameState === GAME_STATES.PLAYING) {
+        setGameState(GAME_STATES.PAUSED);
+        cancelAnimationFrame(animationId);
+
+        drawPauseScreen();
+
+        messageDisplay.textContent =
+            "Game Paused. Press P or Resume to continue.";
+
+        return;
+    }
+
+    if (gameState === GAME_STATES.PAUSED) {
+        setGameState(GAME_STATES.PLAYING);
+
+        lastFrameTime = 0;
+
+        messageDisplay.textContent = "Game Resumed!";
+
+        animationId = requestAnimationFrame(gameLoop);
+    }
+}
+
+function drawPauseScreen() {
+    drawMine();
+    drawCistern();
+    drawPump();
+    drawWater();
+    drawBonusParcel();
+    drawMineCart();
+    drawFallingRocks();
+    drawSpeedBoost();
+    drawVehicle();
+    drawTimer();
+    drawAchievementNotification();
+
+    drawStateOverlay(
+        "PAUSED",
+        "Press P or click Resume to continue"
+    );
+}
+
+// RESTART CURRENT LEVEL
+function restartCurrentLevel() {
+    startGame(level);
+}
 
 // GAME OVER
 function gameOver() {
-    gameRunning = false;
-
+    setGameState(GAME_STATES.GAME_OVER);
     cancelAnimationFrame(animationId);
 
     messageDisplay.textContent =
@@ -964,8 +1118,7 @@ function handleEKey() {
 
 // COMPLETE LEVEL
 function completeLevel() {
-    gameRunning = false;
-
+    setGameState(GAME_STATES.LEVEL_COMPLETED);
     cancelAnimationFrame(animationId);
 
     if (level === 1) {
@@ -987,7 +1140,7 @@ function completeLevel() {
         !level2Unlocked;
 }
 
-// GAME LOOP
+// PHASE 22 - GAME LOOP WITH READY COUNTDOWN
 function gameLoop(timestamp = 0) {
     if (!gameRunning) return;
 
@@ -997,9 +1150,48 @@ function gameLoop(timestamp = 0) {
 
     lastFrameTime = timestamp;
 
+    // READY STATE
+    if (gameState === GAME_STATES.READY) {
+        drawMine();
+        drawCistern();
+        drawPump();
+        drawWater();
+        drawBonusParcel();
+        drawMineCart();
+        drawFallingRocks();
+        drawSpeedBoost();
+        drawVehicle();
+
+        readyCountdownTimer += deltaTime;
+
+        if (readyCountdownTimer >= 1000) {
+            readyCountdown--;
+            readyCountdownTimer = 0;
+        }
+
+        if (readyCountdown > 0) {
+            drawStateOverlay(
+                String(readyCountdown),
+                "Get Ready!"
+            );
+        } else {
+            setGameState(GAME_STATES.PLAYING);
+
+            messageDisplay.textContent =
+                "GO! Collect water and fill the cistern!";
+
+            lastFrameTime = timestamp;
+        }
+
+        animationId = requestAnimationFrame(gameLoop);
+        return;
+    }
+
+    if (gameState !== GAME_STATES.PLAYING) return;
+
     updateTimer(deltaTime);
 
-    if (!gameRunning) return;
+    if (gameState !== GAME_STATES.PLAYING) return;
 
     updatePlayer();
 
@@ -1050,8 +1242,9 @@ function gameLoop(timestamp = 0) {
 
 // START GAME
 function startGame(selectedLevel = 1) {
-    level = selectedLevel;
+    cancelAnimationFrame(animationId);
 
+    level = selectedLevel;
     resetGame();
 
     homeScreen.classList.add("hidden");
@@ -1063,16 +1256,19 @@ function startGame(selectedLevel = 1) {
             ? "LEVEL 1: Beginner Mine - Collect 5 Water Parcels!"
             : "LEVEL 2: Advanced Mine - Collect 8 Water Parcels!";
 
-    gameRunning = true;
-
+    readyCountdown = 3;
+    readyCountdownTimer = 0;
     lastFrameTime = 0;
 
-    gameLoop();
+    createGameControls();
+    setGameState(GAME_STATES.READY);
+
+    animationId = requestAnimationFrame(gameLoop);
 }
 
 // STOP GAME
 function stopGame() {
-    gameRunning = false;
+    setGameState(GAME_STATES.HOME);
 
     cancelAnimationFrame(animationId);
 }
@@ -1122,9 +1318,21 @@ document.addEventListener("keydown", event => {
     if (
         event.key.toLowerCase() === "e" &&
         !event.repeat &&
-        gameRunning
+        gameState === GAME_STATES.PLAYING
     ) {
         handleEKey();
+    }
+
+    if (event.key.toLowerCase() === "p" && !event.repeat) {
+        togglePause();
+    }
+
+    if (
+        event.key.toLowerCase() === "r" &&
+        !event.repeat &&
+        [GAME_STATES.PLAYING, GAME_STATES.PAUSED].includes(gameState)
+    ) {
+        restartCurrentLevel();
     }
 });
 
@@ -1136,4 +1344,5 @@ document.addEventListener("keyup", event => {
 document.getElementById("playLevel2Btn").disabled =
     !level2Unlocked;
 
+setGameState(GAME_STATES.HOME);
 updateHUD();
