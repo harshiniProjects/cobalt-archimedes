@@ -99,3 +99,25 @@ canvas {
   color: #b8cbd8;
   font-size: 14px;
 }
+.challenge-box {
+    background: #173647;
+    color: white;
+    padding: 12px;
+    border-radius: 10px;
+    margin: 10px 0;
+}
+
+.challenge-track {
+    width: 100%;
+    height: 10px;
+    background: #344c5a;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#challengeProgress {
+    width: 0%;
+    height: 100%;
+    background: #18c9ff;
+    transition: width 0.3s;
+}
