@@ -28,19 +28,16 @@ let pumpRotation = 0;
 let level2Unlocked =
   localStorage.getItem("cobaltLevel2Unlocked") === "true";
 
+// PHASE 18: Bonus system
+let bonusScore = 0;
+let bonusCollected = false;
+
 const player = {
   x: 400,
   y: 410,
   width: 65,
   height: 38,
   speed: 3
-};
-
-const pump = {
-  x: 570,
-  y: 285,
-  width: 190,
-  height: 65
 };
 
 const initialWaterParcels = [
@@ -53,6 +50,15 @@ const initialWaterParcels = [
 
 let waterParcels = [];
 
+// PHASE 18: Golden bonus parcel
+const bonusParcel = {
+  x: 180,
+  y: 280,
+  radius: 13,
+  visible: true,
+  phase: 0
+};
+
 const keys = {};
 
 function resetGame() {
@@ -61,6 +67,13 @@ function resetGame() {
   transferredWater = 0;
   pumpActive = false;
   pumpRotation = 0;
+
+  // PHASE 18 reset
+  bonusScore = 0;
+  bonusCollected = false;
+
+  bonusParcel.visible = true;
+  bonusParcel.phase = Math.random() * 6;
 
   player.x = 400;
   player.y = 410;
@@ -92,10 +105,8 @@ function drawMine() {
 
   ctx.strokeStyle = "#29495b";
   ctx.lineWidth = 3;
-
   ctx.strokeRect(30, 30, 740, 440);
 
-  // Mine rocks
   const rocks = [
     [70, 100, 25], [180, 180, 18],
     [300, 90, 22], [470, 130, 20],
@@ -110,7 +121,6 @@ function drawMine() {
     ctx.fill();
   });
 
-  // Cobalt crystals
   ctx.fillStyle = "#18c9ff";
 
   [[150, 150], [260, 250], [500, 100],
@@ -152,16 +162,13 @@ function drawVehicle() {
 }
 
 function drawPump() {
-  // Pump supports
   ctx.fillStyle = "#8a969d";
   ctx.fillRect(500, 310, 12, 65);
   ctx.fillRect(690, 310, 12, 65);
 
-  // Pump body
   ctx.fillStyle = pumpActive ? "#178e72" : "#647681";
   ctx.fillRect(500, 275, 200, 45);
 
-  // Rotating screw
   ctx.save();
   ctx.translate(600, 297);
   ctx.rotate(pumpRotation);
@@ -195,12 +202,7 @@ function drawCistern() {
   const waterHeight = (transferredWater / maxWater) * 60;
 
   ctx.fillStyle = "#12bdf2";
-  ctx.fillRect(
-    632,
-    132 - waterHeight,
-    96,
-    waterHeight
-  );
+  ctx.fillRect(632, 132 - waterHeight, 96, waterHeight);
 
   ctx.strokeStyle = "#d6e8ef";
   ctx.strokeRect(625, 65, 110, 75);
@@ -215,15 +217,62 @@ function drawWater() {
 
     ctx.fillStyle = "#14caff";
     ctx.beginPath();
-    ctx.arc(
-      parcel.x,
-      parcel.y + bob,
-      parcel.radius,
-      0,
-      Math.PI * 2
-    );
+    ctx.arc(parcel.x, parcel.y + bob, parcel.radius, 0, Math.PI * 2);
     ctx.fill();
   });
+}
+
+// PHASE 18: Draw golden bonus parcel
+function drawBonusParcel() {
+  if (!bonusParcel.visible) return;
+
+  const bob = Math.sin(Date.now() / 200 + bonusParcel.phase) * 5;
+
+  ctx.save();
+
+  ctx.shadowColor = "#ffd700";
+  ctx.shadowBlur = 20;
+
+  ctx.fillStyle = "#ffd700";
+  ctx.beginPath();
+  ctx.arc(
+    bonusParcel.x,
+    bonusParcel.y + bob,
+    bonusParcel.radius,
+    0,
+    Math.PI * 2
+  );
+  ctx.fill();
+
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 12px Arial";
+  ctx.fillText("+50", bonusParcel.x - 12, bonusParcel.y - 20 + bob);
+
+  ctx.restore();
+}
+
+// PHASE 18: Collect bonus
+function collectBonus() {
+  if (!bonusParcel.visible) return;
+
+  const dx = player.x - bonusParcel.x;
+  const dy = player.y - bonusParcel.y;
+  const distance = Math.sqrt(dx * dx + dy * dy);
+
+  if (distance < 35) {
+    bonusParcel.visible = false;
+    bonusCollected = true;
+
+    bonusScore = 50;
+    score += bonusScore;
+
+    messageDisplay.textContent =
+      "GOLDEN BONUS COLLECTED! +50 POINTS!";
+
+    updateHUD();
+  }
 }
 
 function updatePlayer() {
@@ -245,7 +294,9 @@ function collectWater() {
     if (distance < 35) {
       collectedWater++;
       score += 10;
+
       messageDisplay.textContent = "Water parcel collected!";
+
       updateHUD();
       return false;
     }
@@ -350,10 +401,14 @@ function gameLoop() {
 
   collectWater();
 
+  // PHASE 18
+  collectBonus();
+
   drawMine();
   drawCistern();
   drawPump();
   drawWater();
+  drawBonusParcel();
   drawVehicle();
 
   animationId = requestAnimationFrame(gameLoop);
@@ -368,7 +423,7 @@ function startGame(selectedLevel = 1) {
   gameScreen.classList.remove("hidden");
 
   messageDisplay.textContent =
-    "Collect water and operate the pump!";
+    "Collect water, find the golden bonus and operate the pump!";
 
   gameRunning = true;
   gameLoop();
@@ -424,4 +479,5 @@ document.addEventListener("keyup", event => {
 });
 
 document.getElementById("playLevel2Btn").disabled = !level2Unlocked;
+
 updateHUD();
