@@ -1,56 +1,113 @@
 
+const homeScreen = document.getElementById("homeScreen");
+const instructionsScreen = document.getElementById("instructionsScreen");
+const gameScreen = document.getElementById("gameScreen");
+
 const startBtn = document.getElementById("startBtn");
-const instructionBtn = document.getElementById("instructionBtn");
+const instructionsBtn = document.getElementById("instructionsBtn");
 const backBtn = document.getElementById("backBtn");
 const homeBtn = document.getElementById("homeBtn");
-
-const homeScreen = document.getElementById("homeScreen");
-const gameScreen = document.getElementById("gameScreen");
-const instructions = document.getElementById("instructions");
-const message = document.getElementById("message");
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+// Player vehicle settings
+const player = {
+    x: 400,
+    y: 410,
+    width: 100,
+    height: 55,
+    speed: 4
+};
+
+// Keyboard controls
+const keys = {
+    ArrowUp: false,
+    ArrowDown: false,
+    ArrowLeft: false,
+    ArrowRight: false
+};
+
+let gameRunning = false;
+let animationId = null;
+
+// Keyboard key press
+document.addEventListener("keydown", function(event) {
+    if (event.key in keys) {
+        event.preventDefault();
+        keys[event.key] = true;
+    }
+});
+
+// Keyboard key release
+document.addEventListener("keyup", function(event) {
+    if (event.key in keys) {
+        event.preventDefault();
+        keys[event.key] = false;
+    }
+});
+
+// Home screen
 startBtn.addEventListener("click", function() {
     homeScreen.classList.add("hidden");
+    instructionsScreen.classList.add("hidden");
     gameScreen.classList.remove("hidden");
-    drawGameArea();
+
+    player.x = 400;
+    player.y = 410;
+
+    gameRunning = true;
+
+    if (animationId === null) {
+        gameLoop();
+    }
 });
 
-instructionBtn.addEventListener("click", function() {
-    instructions.classList.remove("hidden");
-    message.classList.add("hidden");
+// Instructions screen
+instructionsBtn.addEventListener("click", function() {
+    homeScreen.classList.add("hidden");
+    instructionsScreen.classList.remove("hidden");
 });
 
+// Back button
 backBtn.addEventListener("click", function() {
-    instructions.classList.add("hidden");
-    message.classList.remove("hidden");
+    instructionsScreen.classList.add("hidden");
+    homeScreen.classList.remove("hidden");
 });
 
+// Return home
 homeBtn.addEventListener("click", function() {
+    gameRunning = false;
+    animationId = null;
+
+    Object.keys(keys).forEach(key => {
+        keys[key] = false;
+    });
+
     gameScreen.classList.add("hidden");
     homeScreen.classList.remove("hidden");
 });
 
-// MINE ENVIRONMENT
+// Draw mine environment
+function drawMine() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-function drawGameArea() {
-    ctx.fillStyle = "#101820";
+    // Background
+    ctx.fillStyle = "#18232d";
     ctx.fillRect(0, 0, 800, 500);
 
     // Grid
-    ctx.strokeStyle = "#1b303b";
+    ctx.strokeStyle = "#263b49";
     ctx.lineWidth = 1;
 
-    for (let x = 0; x <= 800; x += 50) {
+    for (let x = 0; x <= 800; x += 40) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, 500);
         ctx.stroke();
     }
 
-    for (let y = 0; y <= 500; y += 50) {
+    for (let y = 0; y <= 500; y += 40) {
         ctx.beginPath();
         ctx.moveTo(0, y);
         ctx.lineTo(800, y);
@@ -58,159 +115,126 @@ function drawGameArea() {
     }
 
     // Mine walls
-    ctx.fillStyle = "#263640";
-    ctx.fillRect(0, 0, 45, 500);
-    ctx.fillRect(755, 0, 45, 500);
-
-    // Top wall
-    ctx.fillStyle = "#34444d";
-    ctx.fillRect(0, 0, 800, 30);
+    ctx.fillStyle = "#35434c";
+    ctx.fillRect(0, 0, 800, 25);
+    ctx.fillRect(0, 475, 800, 25);
+    ctx.fillRect(0, 0, 25, 500);
+    ctx.fillRect(775, 0, 25, 500);
 
     // Ground
-    ctx.fillStyle = "#39434a";
-    ctx.fillRect(0, 455, 800, 45);
-
-    for (let x = 20; x < 780; x += 90) {
-        ctx.fillStyle = "#59636a";
-        ctx.fillRect(x, 465, 35, 5);
-        ctx.fillRect(x + 20, 480, 25, 4);
-    }
+    ctx.fillStyle = "#574b3e";
+    ctx.fillRect(25, 455, 750, 20);
 
     // Rocks
-    drawRock(120, 390, 35);
-    drawRock(290, 415, 25);
-    drawRock(620, 395, 40);
-    drawRock(700, 350, 22);
+    drawRock(150, 350, 45);
+    drawRock(650, 300, 55);
+    drawRock(250, 150, 35);
+    drawRock(550, 120, 40);
 
-    // Crystals
-    drawCrystal(100, 310);
-    drawCrystal(680, 280);
-    drawCrystal(500, 420);
-
-    // Title
-    ctx.fillStyle = "#00e5ff";
-    ctx.font = "bold 25px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("DEEP COBALT MINE", 400, 80);
-
-    ctx.fillStyle = "white";
-    ctx.font = "16px Arial";
-    ctx.fillText("UNDERGROUND MINING ZONE", 400, 110);
-
-    // PLAYER VEHICLE
-    drawVehicle(400, 410);
+    // Cobalt crystals
+    drawCrystal(100, 280);
+    drawCrystal(700, 200);
+    drawCrystal(350, 100);
 }
 
-// ROCKS
-
+// Draw rocks
 function drawRock(x, y, size) {
-    ctx.fillStyle = "#56616a";
-
+    ctx.fillStyle = "#687780";
     ctx.beginPath();
-    ctx.moveTo(x - size, y);
-    ctx.lineTo(x - size / 2, y - size);
-    ctx.lineTo(x + size / 2, y - size * 0.8);
-    ctx.lineTo(x + size, y);
-    ctx.lineTo(x + size / 2, y + size / 2);
-    ctx.lineTo(x - size / 2, y + size / 2);
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + size, y - 20);
+    ctx.lineTo(x + size + 15, y + 10);
+    ctx.lineTo(x + size / 2, y + 30);
     ctx.closePath();
     ctx.fill();
-
-    ctx.strokeStyle = "#75838a";
-    ctx.stroke();
 }
 
-// CRYSTALS
-
+// Draw cobalt crystals
 function drawCrystal(x, y) {
-    ctx.fillStyle = "#00bcd4";
-    ctx.shadowColor = "#00e5ff";
-    ctx.shadowBlur = 15;
-
+    ctx.fillStyle = "#00d9ff";
     ctx.beginPath();
     ctx.moveTo(x, y - 25);
-    ctx.lineTo(x + 12, y);
+    ctx.lineTo(x + 15, y);
     ctx.lineTo(x, y + 25);
-    ctx.lineTo(x - 12, y);
+    ctx.lineTo(x - 15, y);
     ctx.closePath();
     ctx.fill();
-
-    ctx.shadowBlur = 0;
 }
 
-// VEHICLE DESIGN
-
+// Draw vehicle
 function drawVehicle(x, y) {
+    // Vehicle body
+    ctx.fillStyle = "#1688c9";
+    ctx.fillRect(x - 50, y - 25, 100, 35);
 
-    ctx.save();
+    // Cabin
+    ctx.fillStyle = "#075b91";
+    ctx.fillRect(x - 20, y - 50, 40, 30);
 
-    // Vehicle shadow
-    ctx.fillStyle = "#05090d";
-    ctx.beginPath();
-    ctx.ellipse(x, y + 25, 75, 12, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Vehicle main body
-    ctx.fillStyle = "#087f91";
-    ctx.fillRect(x - 60, y - 15, 120, 35);
-
-    // Upper body
-    ctx.fillStyle = "#00bcd4";
-    ctx.fillRect(x - 45, y - 35, 75, 22);
-
-    // Driver cabin
-    ctx.fillStyle = "#263b49";
-    ctx.fillRect(x - 25, y - 58, 48, 25);
-
-    // Cabin glass
-    ctx.fillStyle = "#80deea";
-    ctx.fillRect(x - 18, y - 52, 34, 14);
-
-    // Vehicle front
-    ctx.fillStyle = "#e0a526";
-    ctx.fillRect(x + 42, y - 10, 18, 15);
+    // Window
+    ctx.fillStyle = "#9beaff";
+    ctx.fillRect(x - 13, y - 44, 26, 18);
 
     // Headlight
-    ctx.fillStyle = "#fff59d";
-    ctx.shadowColor = "#fff176";
-    ctx.shadowBlur = 12;
-    ctx.beginPath();
-    ctx.arc(x + 57, y - 4, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#ffe66d";
+    ctx.fillRect(x + 42, y - 15, 10, 10);
 
     // Wheels
-    drawWheel(x - 35, y + 20);
-    drawWheel(x + 35, y + 20);
+    drawWheel(x - 30, y + 12);
+    drawWheel(x + 30, y + 12);
 
     // Vehicle label
     ctx.fillStyle = "white";
-    ctx.font = "bold 10px Arial";
-    ctx.textAlign = "center";
-    ctx.fillText("CA-01", x, y + 9);
-
-    ctx.restore();
+    ctx.font = "10px Arial";
+    ctx.fillText("CA-01", x - 15, y - 5);
 }
 
-// WHEEL DESIGN
-
+// Draw vehicle wheels
 function drawWheel(x, y) {
-    ctx.fillStyle = "#111820";
-
+    ctx.fillStyle = "#111111";
     ctx.beginPath();
-    ctx.arc(x, y, 14, 0, Math.PI * 2);
+    ctx.arc(x, y, 12, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = "#89979e";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.fillStyle = "#00bcd4";
-
+    ctx.fillStyle = "#aab5bc";
     ctx.beginPath();
     ctx.arc(x, y, 5, 0, Math.PI * 2);
     ctx.fill();
 }
 
-console.log("Phase 5 - Player Vehicle Created");
+// Update vehicle position
+function updatePlayer() {
+    if (keys.ArrowUp) {
+        player.y -= player.speed;
+    }
+
+    if (keys.ArrowDown) {
+        player.y += player.speed;
+    }
+
+    if (keys.ArrowLeft) {
+        player.x -= player.speed;
+    }
+
+    if (keys.ArrowRight) {
+        player.x += player.speed;
+    }
+
+    // Keep vehicle inside mine boundaries
+    player.x = Math.max(80, Math.min(720, player.x));
+    player.y = Math.max(80, Math.min(410, player.y));
+}
+
+// Main game loop
+function gameLoop() {
+    if (!gameRunning) {
+        animationId = null;
+        return;
+    }
+
+    updatePlayer();
+    drawMine();
+    drawVehicle(player.x, player.y);
+
+    animationId = requestAnimationFrame(gameLoop);
+}
