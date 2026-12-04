@@ -12,8 +12,9 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const waterCountDisplay = document.getElementById("waterCount");
+const messageDisplay = document.getElementById("message");
 
-// Vehicle
+// Vehicle settings
 const player = {
     x: 400,
     y: 410,
@@ -34,8 +35,9 @@ const keys = {
 
 let gameRunning = false;
 let animationId = null;
+let collectedWater = 0;
 
-// Pump
+// Pump settings
 const pump = {
     x: 570,
     y: 285,
@@ -45,7 +47,7 @@ const pump = {
 };
 
 // Water parcels
-const waterParcels = [
+const initialWaterParcels = [
     { x: 120, y: 400, radius: 9, phase: 0 },
     { x: 220, y: 390, radius: 9, phase: 1 },
     { x: 320, y: 420, radius: 9, phase: 2 },
@@ -53,6 +55,19 @@ const waterParcels = [
     { x: 700, y: 410, radius: 9, phase: 4 }
 ];
 
+let waterParcels = [];
+
+function resetWater() {
+    waterParcels = initialWaterParcels.map(parcel => ({
+        ...parcel
+    }));
+
+    collectedWater = 0;
+    waterCountDisplay.textContent = collectedWater;
+    messageDisplay.textContent = "Explore the mine and collect water!";
+}
+
+// Keyboard events
 document.addEventListener("keydown", function(event) {
     if (event.key in keys) {
         event.preventDefault();
@@ -78,6 +93,8 @@ startBtn.addEventListener("click", function() {
     gameScreen.classList.remove("hidden");
 
     resetPlayer();
+    resetWater();
+
     gameRunning = true;
 
     if (animationId === null) {
@@ -114,7 +131,7 @@ function resetPlayer() {
     player.velocityY = 0;
 }
 
-// Draw mine
+// Draw mine environment
 function drawMine() {
     ctx.clearRect(0, 0, 800, 500);
 
@@ -257,24 +274,45 @@ function drawWaterParcels() {
         const bob = Math.sin(Date.now() / 250 + parcel.phase) * 3;
         const y = parcel.y + bob;
 
-        // Water glow
         ctx.beginPath();
         ctx.arc(parcel.x, y, parcel.radius + 5, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(0, 217, 255, 0.15)";
         ctx.fill();
 
-        // Water parcel
         ctx.beginPath();
         ctx.arc(parcel.x, y, parcel.radius, 0, Math.PI * 2);
         ctx.fillStyle = "#00bfff";
         ctx.fill();
 
-        // Highlight
         ctx.beginPath();
         ctx.arc(parcel.x - 3, y - 3, 3, 0, Math.PI * 2);
         ctx.fillStyle = "#d8faff";
         ctx.fill();
     });
+}
+
+// Collect water parcels
+function collectWater() {
+    waterParcels = waterParcels.filter(parcel => {
+        const dx = player.x - parcel.x;
+        const dy = player.y - parcel.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < 48) {
+            collectedWater++;
+
+            waterCountDisplay.textContent = collectedWater;
+            messageDisplay.textContent = "Water parcel collected!";
+
+            return false;
+        }
+
+        return true;
+    });
+
+    if (collectedWater === 5) {
+        messageDisplay.textContent = "Amazing! All water parcels collected!";
+    }
 }
 
 // Vehicle
@@ -371,6 +409,7 @@ function gameLoop() {
 
     updatePlayer();
     updatePump();
+    collectWater();
 
     drawMine();
     drawWaterParcels();

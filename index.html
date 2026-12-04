@@ -25,17 +25,23 @@
         <section id="instructionsScreen" class="screen hidden">
             <h2>How to Play</h2>
             <p>Use Arrow Keys to control your mining vehicle.</p>
-            <p>Discover water parcels inside the underground mine.</p>
+            <p>Move near the blue water parcels to collect them.</p>
             <button id="backBtn">Back</button>
         </section>
 
         <section id="gameScreen" class="screen hidden">
             <h2>Underground Mine</h2>
+
+            <div class="game-info">
+                <p>Water Collected: <span id="waterCount">0</span> / 5</p>
+                <p id="message">Explore the mine and collect water!</p>
+            </div>
+
             <canvas id="gameCanvas" width="800" height="500"></canvas>
+
             <p class="controls">Arrow Keys - Move Vehicle</p>
-            <p class="physics-info">
-                Screw Pump: Rotating | Water Parcels: <span id="waterCount">5</span>
-            </p>
+            <p class="physics-info">Screw Pump: Rotating</p>
+
             <button id="homeBtn">Home</button>
         </section>
     </main>

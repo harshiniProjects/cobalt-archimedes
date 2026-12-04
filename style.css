@@ -85,7 +85,28 @@ canvas {
     font-size: 14px;
 }
 
+.game-info {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    align-items: center;
+}
+
+.game-info p {
+    background: #203747;
+    border: 1px solid #00a6c7;
+    border-radius: 6px;
+    padding: 10px 15px;
+    color: #d9f7ff;
+}
+
 #waterCount {
-    color: #7deaff;
+    color: #62e8ff;
+    font-weight: bold;
+}
+
+#message {
+    color: #ffe18a;
     font-weight: bold;
 }
