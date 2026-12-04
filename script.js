@@ -11,16 +11,12 @@ const homeBtn = document.getElementById("homeBtn");
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-// Vehicle physics settings
+// Vehicle settings
 const player = {
     x: 400,
     y: 410,
-    width: 100,
-    height: 55,
-
     velocityX: 0,
     velocityY: 0,
-
     acceleration: 0.18,
     friction: 0.94,
     maxSpeed: 3.5
@@ -37,7 +33,15 @@ const keys = {
 let gameRunning = false;
 let animationId = null;
 
-// Keyboard key press
+// Screw pump settings
+const pump = {
+    x: 570,
+    y: 285,
+    width: 190,
+    height: 65,
+    angle: -0.45
+};
+
 document.addEventListener("keydown", function(event) {
     if (event.key in keys) {
         event.preventDefault();
@@ -45,7 +49,6 @@ document.addEventListener("keydown", function(event) {
     }
 });
 
-// Keyboard key release
 document.addEventListener("keyup", function(event) {
     if (event.key in keys) {
         event.preventDefault();
@@ -53,11 +56,8 @@ document.addEventListener("keyup", function(event) {
     }
 });
 
-// Reset keyboard controls
 function resetKeys() {
-    Object.keys(keys).forEach(key => {
-        keys[key] = false;
-    });
+    Object.keys(keys).forEach(key => keys[key] = false);
 }
 
 // Start game
@@ -67,7 +67,6 @@ startBtn.addEventListener("click", function() {
     gameScreen.classList.remove("hidden");
 
     resetPlayer();
-
     gameRunning = true;
 
     if (animationId === null) {
@@ -81,37 +80,33 @@ instructionsBtn.addEventListener("click", function() {
     instructionsScreen.classList.remove("hidden");
 });
 
-// Back button
 backBtn.addEventListener("click", function() {
     instructionsScreen.classList.add("hidden");
     homeScreen.classList.remove("hidden");
 });
 
-// Home button
+// Home
 homeBtn.addEventListener("click", function() {
     gameRunning = false;
     animationId = null;
-
     resetKeys();
 
     gameScreen.classList.add("hidden");
     homeScreen.classList.remove("hidden");
 });
 
-// Reset vehicle position and speed
+// Reset player
 function resetPlayer() {
     player.x = 400;
     player.y = 410;
-
     player.velocityX = 0;
     player.velocityY = 0;
 }
 
 // Draw mine environment
 function drawMine() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.clearRect(0, 0, 800, 500);
 
-    // Background
     ctx.fillStyle = "#18232d";
     ctx.fillRect(0, 0, 800, 500);
 
@@ -148,12 +143,17 @@ function drawMine() {
     drawRock(150, 350, 45);
     drawRock(650, 300, 55);
     drawRock(250, 150, 35);
-    drawRock(550, 120, 40);
 
     // Cobalt crystals
     drawCrystal(100, 280);
     drawCrystal(700, 200);
     drawCrystal(350, 100);
+
+    // Water collection area
+    drawWaterTank();
+
+    // Screw pump
+    drawScrewPump();
 }
 
 // Draw rocks
@@ -168,7 +168,7 @@ function drawRock(x, y, size) {
     ctx.fill();
 }
 
-// Draw cobalt crystals
+// Draw crystals
 function drawCrystal(x, y) {
     ctx.fillStyle = "#00d9ff";
     ctx.beginPath();
@@ -180,29 +180,93 @@ function drawCrystal(x, y) {
     ctx.fill();
 }
 
+// Draw water collection tank
+function drawWaterTank() {
+    ctx.fillStyle = "#263b49";
+    ctx.fillRect(485, 350, 130, 75);
+
+    ctx.fillStyle = "#087fa3";
+    ctx.fillRect(490, 375, 120, 45);
+
+    ctx.strokeStyle = "#9beaff";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(485, 350, 130, 75);
+
+    ctx.fillStyle = "white";
+    ctx.font = "12px Arial";
+    ctx.fillText("WATER TANK", 505, 445);
+}
+
+// Draw Archimedes screw pump
+function drawScrewPump() {
+    ctx.save();
+
+    // Pump supports
+    ctx.fillStyle = "#8b969e";
+    ctx.fillRect(520, 235, 12, 120);
+    ctx.fillRect(690, 175, 12, 130);
+
+    // Pump body
+    ctx.translate(pump.x, pump.y);
+    ctx.rotate(pump.angle);
+
+    ctx.fillStyle = "#35434c";
+    ctx.fillRect(-95, -28, 190, 56);
+
+    // Outer pipe
+    ctx.strokeStyle = "#b4c2cc";
+    ctx.lineWidth = 5;
+    ctx.strokeRect(-95, -28, 190, 56);
+
+    // Central shaft
+    ctx.fillStyle = "#e1a84a";
+    ctx.fillRect(-90, -5, 180, 10);
+
+    // Spiral blades
+    ctx.strokeStyle = "#e6b75a";
+    ctx.lineWidth = 7;
+
+    for (let x = -80; x <= 80; x += 25) {
+        ctx.beginPath();
+        ctx.ellipse(x, 0, 15, 25, 0, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+
+    // End caps
+    ctx.fillStyle = "#c3d0d8";
+    ctx.beginPath();
+    ctx.arc(-95, 0, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(95, 0, 12, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    // Pump label
+    ctx.fillStyle = "#ffe18a";
+    ctx.font = "bold 14px Arial";
+    ctx.fillText("ARCHIMEDES SCREW PUMP", 490, 145);
+}
+
 // Draw vehicle
 function drawVehicle(x, y) {
-    // Vehicle body
     ctx.fillStyle = "#1688c9";
     ctx.fillRect(x - 50, y - 25, 100, 35);
 
-    // Cabin
     ctx.fillStyle = "#075b91";
     ctx.fillRect(x - 20, y - 50, 40, 30);
 
-    // Window
     ctx.fillStyle = "#9beaff";
     ctx.fillRect(x - 13, y - 44, 26, 18);
 
-    // Headlight
     ctx.fillStyle = "#ffe66d";
     ctx.fillRect(x + 42, y - 15, 10, 10);
 
-    // Wheels
     drawWheel(x - 30, y + 12);
     drawWheel(x + 30, y + 12);
 
-    // Vehicle label
     ctx.fillStyle = "white";
     ctx.font = "10px Arial";
     ctx.fillText("CA-01", x - 15, y - 5);
@@ -221,32 +285,27 @@ function drawWheel(x, y) {
     ctx.fill();
 }
 
-// Update vehicle physics
+// Vehicle physics
 function updatePlayer() {
-    // Calculate movement direction
     let directionX = 0;
     let directionY = 0;
 
-    if (keys.ArrowLeft) directionX -= 1;
-    if (keys.ArrowRight) directionX += 1;
-    if (keys.ArrowUp) directionY -= 1;
-    if (keys.ArrowDown) directionY += 1;
+    if (keys.ArrowLeft) directionX--;
+    if (keys.ArrowRight) directionX++;
+    if (keys.ArrowUp) directionY--;
+    if (keys.ArrowDown) directionY++;
 
-    // Normalize diagonal movement
     if (directionX !== 0 && directionY !== 0) {
         directionX *= 0.707;
         directionY *= 0.707;
     }
 
-    // Apply acceleration
     player.velocityX += directionX * player.acceleration;
     player.velocityY += directionY * player.acceleration;
 
-    // Apply friction when slowing down
     player.velocityX *= player.friction;
     player.velocityY *= player.friction;
 
-    // Limit maximum speed
     player.velocityX = Math.max(
         -player.maxSpeed,
         Math.min(player.maxSpeed, player.velocityX)
@@ -257,33 +316,17 @@ function updatePlayer() {
         Math.min(player.maxSpeed, player.velocityY)
     );
 
-    // Update position using velocity
     player.x += player.velocityX;
     player.y += player.velocityY;
 
-    // Mine boundary limits
-    const minX = 80;
-    const maxX = 720;
-    const minY = 80;
-    const maxY = 410;
-
-    if (player.x < minX) {
-        player.x = minX;
+    // Boundaries
+    if (player.x < 80 || player.x > 720) {
+        player.x = Math.max(80, Math.min(720, player.x));
         player.velocityX = 0;
     }
 
-    if (player.x > maxX) {
-        player.x = maxX;
-        player.velocityX = 0;
-    }
-
-    if (player.y < minY) {
-        player.y = minY;
-        player.velocityY = 0;
-    }
-
-    if (player.y > maxY) {
-        player.y = maxY;
+    if (player.y < 80 || player.y > 410) {
+        player.y = Math.max(80, Math.min(410, player.y));
         player.velocityY = 0;
     }
 }
