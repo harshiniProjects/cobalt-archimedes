@@ -14,7 +14,6 @@ const levelDisplay = document.getElementById("levelDisplay");
 const pumpStatusDisplay = document.getElementById("pumpStatus");
 const progressBar = document.getElementById("progressBar");
 
-// Game variables
 let score = 0;
 let level = 1;
 let collectedWater = 0;
@@ -29,13 +28,26 @@ let pumpRotation = 0;
 let level2Unlocked =
     localStorage.getItem("cobaltLevel2Unlocked") === "true";
 
-// Phase 18 bonus variables
+// Phase 18
 let bonusScore = 0;
 let bonusCollected = false;
 
-// Phase 19 challenge variables
+// Phase 19
 let challengeTarget = 5;
 let challengeCompleted = false;
+
+// Phase 20: Achievement system
+let totalWaterCollected = 0;
+
+let achievements = {
+    firstWater: false,
+    goldenHunter: false,
+    waterMaster: false,
+    pumpOperator: false
+};
+
+let achievementMessage = "";
+let achievementMessageTime = 0;
 
 const player = {
     x: 400,
@@ -79,6 +91,18 @@ function resetGame() {
 
     challengeCompleted = false;
 
+    totalWaterCollected = 0;
+
+    achievements = {
+        firstWater: false,
+        goldenHunter: false,
+        waterMaster: false,
+        pumpOperator: false
+    };
+
+    achievementMessage = "";
+    achievementMessageTime = 0;
+
     bonusParcel.visible = true;
     bonusParcel.phase = Math.random() * 6;
 
@@ -91,6 +115,7 @@ function resetGame() {
     }));
 
     updateHUD();
+    updateAchievementDisplay();
 }
 
 // Update HUD
@@ -108,7 +133,6 @@ function updateHUD() {
     progressBar.style.width =
         (transferredWater / maxWater) * 100 + "%";
 
-    // Phase 19 challenge progress
     const challengeProgress =
         document.getElementById("challengeProgress");
 
@@ -117,7 +141,7 @@ function updateHUD() {
 
     if (challengeProgress && challengeText) {
         const percentage = Math.min(
-            (collectedWater / challengeTarget) * 100,
+            (totalWaterCollected / challengeTarget) * 100,
             100
         );
 
@@ -125,8 +149,74 @@ function updateHUD() {
 
         challengeText.textContent = challengeCompleted
             ? "Water Challenge Completed!"
-            : `Collect ${challengeTarget} Water Parcels (${collectedWater}/${challengeTarget})`;
+            : `Collect ${challengeTarget} Water Parcels (${totalWaterCollected}/${challengeTarget})`;
     }
+
+    updateAchievementDisplay();
+}
+
+// Phase 20: Achievement display
+function updateAchievementDisplay() {
+    const achievementBox =
+        document.getElementById("achievementList");
+
+    if (!achievementBox) return;
+
+    achievementBox.innerHTML = `
+        <h3>🏆 Mining Achievements</h3>
+
+        <p>${achievements.firstWater ? "✅" : "🔒"}
+        First Water Collector</p>
+
+        <p>${achievements.goldenHunter ? "✅" : "🔒"}
+        Golden Hunter</p>
+
+        <p>${achievements.waterMaster ? "✅" : "🔒"}
+        Water Master</p>
+
+        <p>${achievements.pumpOperator ? "✅" : "🔒"}
+        Pump Operator</p>
+    `;
+}
+
+// Phase 20: Unlock achievement
+function unlockAchievement(name, key) {
+    if (achievements[key]) return;
+
+    achievements[key] = true;
+
+    achievementMessage = "🏆 Achievement Unlocked: " + name;
+    achievementMessageTime = 180;
+
+    messageDisplay.textContent = achievementMessage;
+
+    updateAchievementDisplay();
+}
+
+// Draw achievement notification
+function drawAchievementNotification() {
+    if (achievementMessageTime <= 0) return;
+
+    ctx.save();
+
+    ctx.fillStyle = "rgba(10, 25, 35, 0.92)";
+    ctx.fillRect(190, 20, 420, 45);
+
+    ctx.strokeStyle = "#ffd700";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(190, 20, 420, 45);
+
+    ctx.fillStyle = "#ffd700";
+    ctx.font = "bold 16px Arial";
+    ctx.textAlign = "center";
+
+    ctx.fillText(achievementMessage, 400, 48);
+
+    ctx.textAlign = "left";
+
+    ctx.restore();
+
+    achievementMessageTime--;
 }
 
 // Draw mine
@@ -325,6 +415,8 @@ function collectBonus() {
         bonusScore = 50;
         score += bonusScore;
 
+        unlockAchievement("Golden Hunter", "goldenHunter");
+
         messageDisplay.textContent =
             "GOLDEN BONUS COLLECTED! +50 POINTS!";
 
@@ -343,14 +435,13 @@ function updatePlayer() {
     player.y = Math.max(65, Math.min(455, player.y));
 }
 
-// Phase 19: Challenge completion
+// Phase 19: Challenge check
 function checkChallenge() {
     if (
-        collectedWater >= challengeTarget &&
+        totalWaterCollected >= challengeTarget &&
         !challengeCompleted
     ) {
         challengeCompleted = true;
-
         score += 30;
 
         messageDisplay.textContent =
@@ -370,14 +461,25 @@ function collectWater() {
 
         if (distance < 35) {
             collectedWater++;
+            totalWaterCollected++;
             score += 10;
+
+            unlockAchievement(
+                "First Water Collector",
+                "firstWater"
+            );
+
+            if (totalWaterCollected >= 5) {
+                unlockAchievement(
+                    "Water Master",
+                    "waterMaster"
+                );
+            }
 
             messageDisplay.textContent =
                 "Water parcel collected!";
 
             updateHUD();
-
-            // Phase 19 challenge check
             checkChallenge();
 
             return false;
@@ -443,6 +545,11 @@ function transferWater() {
     transferredWater++;
     score += 20;
 
+    unlockAchievement(
+        "Pump Operator",
+        "pumpOperator"
+    );
+
     messageDisplay.textContent =
         "Water transferred successfully!";
 
@@ -505,6 +612,9 @@ function gameLoop() {
     drawBonusParcel();
     drawVehicle();
 
+    // Phase 20 notification
+    drawAchievementNotification();
+
     animationId = requestAnimationFrame(gameLoop);
 }
 
@@ -519,7 +629,7 @@ function startGame(selectedLevel = 1) {
     gameScreen.classList.remove("hidden");
 
     messageDisplay.textContent =
-        "Collect water, find golden bonus and complete the challenge!";
+        "Collect water, find golden bonus and unlock achievements!";
 
     gameRunning = true;
     gameLoop();

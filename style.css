@@ -121,3 +121,20 @@ canvas {
     background: #18c9ff;
     transition: width 0.3s;
 }
+.achievement-box {
+    background: #173647;
+    color: white;
+    padding: 12px;
+    border-radius: 10px;
+    margin: 10px 0;
+    font-size: 14px;
+}
+
+.achievement-box h3 {
+    color: #ffd700;
+    margin-top: 0;
+}
+
+.achievement-box p {
+    margin: 8px 0;
+}
