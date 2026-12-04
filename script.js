@@ -1,1590 +1,780 @@
+
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
-const homeScreen = document.getElementById("homeScreen");
-const gameScreen = document.getElementById("gameScreen");
-const completeScreen = document.getElementById("completeScreen");
+const overlay = document.getElementById("overlay");
+const overlayTitle = document.getElementById("overlayTitle");
+const overlayMessage = document.getElementById("overlayMessage");
+const overlayBtn = document.getElementById("overlayBtn");
+const howToPlayBtn = document.getElementById("howToPlayBtn");
+const instructionPanel = document.getElementById("instructionPanel");
 
-const messageDisplay = document.getElementById("message");
-const scoreDisplay = document.getElementById("scoreDisplay");
-const waterDisplay = document.getElementById("waterDisplay");
-const cisternDisplay = document.getElementById("cisternDisplay");
 const levelDisplay = document.getElementById("levelDisplay");
-const pumpStatusDisplay = document.getElementById("pumpStatus");
-const progressBar = document.getElementById("progressBar");
+const scoreDisplay = document.getElementById("scoreDisplay");
+const crystalDisplay = document.getElementById("crystalDisplay");
+const storedDisplay = document.getElementById("storedDisplay");
+const remainingDisplay = document.getElementById("remainingDisplay");
+const timeDisplay = document.getElementById("timeDisplay");
 
-// GAME VARIABLES
-let score = 0;
 let level = 1;
-let collectedWater = 0;
-let transferredWater = 0;
-let maxWater = 5;
+let score = 0;
+let collected = 0;
+let stored = 0;
+let target = 5;
+let time = 30;
 
-let gameRunning = false;
-let animationId = null;
+let running = false;
+let paused = false;
+let gameEnded = false;
 let pumpActive = false;
-let pumpRotation = 0;
+let processing = false;
+let speedBoost = 0;
 
-// PHASE 22 - GAME STATES
-const GAME_STATES = {
-    HOME: "HOME",
-    READY: "READY",
-    PLAYING: "PLAYING",
-    PAUSED: "PAUSED",
-    LEVEL_COMPLETED: "LEVEL_COMPLETED",
-    GAME_OVER: "GAME_OVER"
-};
+let animationId = null;
+let timerId = null;
+let transitionId = null;
+let processingId = null;
 
-let gameState = GAME_STATES.HOME;
-let readyCountdown = 3;
-let readyCountdownTimer = 0;
-let pauseButton = null;
-let restartButton = null;
-
-let level2Unlocked =
-    localStorage.getItem("cobaltLevel2Unlocked") === "true";
-
-// PHASE 18 - BONUS
-let bonusScore = 0;
-let bonusCollected = false;
-let bonusParcels = [];
-
-// PHASE 19 - CHALLENGE
-let challengeTarget = 5;
-let challengeCompleted = false;
-let totalWaterCollected = 0;
-
-// PHASE 20 - ACHIEVEMENTS
-let achievements = {
-    firstWater: false,
-    goldenHunter: false,
-    waterMaster: false,
-    pumpOperator: false
-};
-
-let achievementMessage = "";
-let achievementMessageTime = 0;
-
-// PHASE 21 - TIMER
-let gameTime = 60;
-let lastFrameTime = 0;
-let timerWarningShown = false;
-
-// PHASE 21 - MOVING CART
-let mineCart = {
-    x: 100,
-    y: 220,
-    width: 75,
-    height: 35,
-    speed: 2.5
-};
-
-// PHASE 21 - FALLING ROCKS
-let fallingRocks = [];
-let rockSpawnTimer = 0;
-let rockHitCooldown = 0;
-
-// PHASE 21 - SPEED BOOST
-let speedBoost = {
-    x: 370,
-    y: 190,
-    visible: true,
-    phase: 0
-};
-
-let speedBoostTime = 0;
-let normalPlayerSpeed = 3;
+let gearAngle = 0;
+let cartWheelAngle = 0;
+let lastHit = 0;
 
 const player = {
-    x: 400,
-    y: 410,
-    width: 65,
+    x: 70,
+    y: 250,
+    width: 28,
     height: 38,
-    speed: 3
+    speed: 4
 };
 
-// WATER PARCEL POSITIONS
-const level1Water = [
-    { x: 120, y: 400, radius: 9 },
-    { x: 220, y: 390, radius: 9 },
-    { x: 320, y: 420, radius: 9 },
-    { x: 430, y: 390, radius: 9 },
-    { x: 700, y: 410, radius: 9 }
-];
-
-const level2Water = [
-    { x: 100, y: 400, radius: 9 },
-    { x: 190, y: 350, radius: 9 },
-    { x: 280, y: 420, radius: 9 },
-    { x: 370, y: 350, radius: 9 },
-    { x: 450, y: 410, radius: 9 },
-    { x: 540, y: 390, radius: 9 },
-    { x: 650, y: 420, radius: 9 },
-    { x: 730, y: 350, radius: 9 }
-];
-
-let waterParcels = [];
 const keys = {};
 
-// PHASE 23 - UI & ANIMATION IMPROVEMENTS
-let visualTime = 0;
-let visualParticles = [];
-let screenFlash = 0;
+let crystals = [];
+let bonuses = [];
+let rocks = [];
 
-function injectPhase23Styles() {
-    if (document.getElementById("phase23Styles")) return;
+let speedItem = {
+    x: 430,
+    y: 200,
+    taken: false
+};
 
-    const style = document.createElement("style");
-    style.id = "phase23Styles";
+const cart = {
+    x: 400,
+    y: 425,
+    speed: 2
+};
 
-    style.textContent = `
-        #phase22GameControls button {
-            transition: transform .18s ease, background .18s ease,
-                        box-shadow .18s ease;
-        }
+const machine = {
+    x: 700,
+    y: 170,
+    width: 115,
+    height: 130
+};
 
-        #phase22GameControls button:hover:not(:disabled) {
-            transform: translateY(-2px) scale(1.04);
-            background: #176080 !important;
-            box-shadow: 0 0 14px rgba(108,207,246,.45);
-        }
-
-        #phase22GameControls button:active:not(:disabled) {
-            transform: scale(.96);
-        }
-
-        #progressBar {
-            transition: width .35s ease;
-        }
-
-        #message {
-            transition: color .2s ease, transform .2s ease;
-        }
-
-        .phase23-screen-enter {
-            animation: phase23ScreenEnter .42s ease both;
-        }
-
-        @keyframes phase23ScreenEnter {
-            from {
-                opacity: 0;
-                transform: translateY(10px) scale(.99);
-            }
-            to {
-                opacity: 1;
-                transform: translateY(0) scale(1);
-            }
-        }
-    `;
-
-    document.head.appendChild(style);
+// HUD
+function updateHUD() {
+    levelDisplay.textContent = level;
+    scoreDisplay.textContent = score;
+    crystalDisplay.textContent = collected;
+    storedDisplay.textContent = stored;
+    remainingDisplay.textContent = Math.max(0, target - stored);
+    timeDisplay.textContent = time;
 }
 
-function animateScreen(element) {
-    if (!element) return;
+// CREATE GAME ITEMS
+function createItems() {
+    crystals = [];
+    bonuses = [];
+    rocks = [];
 
-    element.classList.remove("phase23-screen-enter");
-    void element.offsetWidth;
-    element.classList.add("phase23-screen-enter");
-}
-
-function createVisualParticles(x, y, color, count = 10, power = 2.5) {
-    for (let i = 0; i < count; i++) {
-        const angle = Math.random() * Math.PI * 2;
-        const speed = .7 + Math.random() * power;
-
-        visualParticles.push({
-            x,
-            y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
-            life: 30 + Math.random() * 18,
-            maxLife: 48,
-            size: 2 + Math.random() * 3,
-            color
+    for (let i = 0; i < target + 4; i++) {
+        crystals.push({
+            x: 170 + Math.random() * 470,
+            y: 70 + Math.random() * 320,
+            taken: false
         });
     }
-}
 
-function updateVisualEffects(deltaTime) {
-    visualTime += deltaTime;
+    bonuses.push({ x: 350, y: 65, taken: false });
+    bonuses.push({ x: 500, y: 330, taken: false });
 
-    const step = Math.min(deltaTime / 16.67, 3);
-
-    visualParticles.forEach(p => {
-        p.x += p.vx * step;
-        p.y += p.vy * step;
-        p.vy += .035 * step;
-        p.life -= step;
-    });
-
-    visualParticles = visualParticles.filter(p => p.life > 0);
-
-    if (screenFlash > 0) {
-        screenFlash = Math.max(0, screenFlash - step);
-    }
-}
-
-function drawVisualEffects() {
-    visualParticles.forEach(p => {
-        ctx.save();
-
-        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-        ctx.fillStyle = p.color;
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 10;
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.restore();
-    });
-
-    if (screenFlash > 0) {
-        ctx.save();
-
-        ctx.globalAlpha = Math.min(.16, screenFlash * .025);
-        ctx.fillStyle = "#fff";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        ctx.restore();
-    }
-}
-
-// RESET GAME
-function resetGame() {
-    visualParticles = [];
-    screenFlash = 0;
-
-    score = 0;
-    collectedWater = 0;
-    transferredWater = 0;
-
-    maxWater = level === 1 ? 5 : 8;
-    challengeTarget = maxWater;
-    gameTime = level === 1 ? 60 : 30;
-
-    player.speed = level === 1 ? 3 : 3.5;
-    normalPlayerSpeed = player.speed;
-
-    pumpActive = false;
-    pumpRotation = 0;
-
-    bonusScore = 0;
-    bonusCollected = false;
-
-    challengeCompleted = false;
-    totalWaterCollected = 0;
-
-    timerWarningShown = false;
-    lastFrameTime = 0;
-
-    fallingRocks = [];
-    rockSpawnTimer = 0;
-    rockHitCooldown = 0;
-
-    mineCart.x = 100;
-    mineCart.speed = level === 1 ? 2.5 : 4;
-
-    speedBoost.visible = true;
-    speedBoost.phase = Math.random() * 6;
-    speedBoostTime = 0;
-
-    achievements = {
-        firstWater: false,
-        goldenHunter: false,
-        waterMaster: false,
-        pumpOperator: false
+    speedItem = {
+        x: 430,
+        y: 200,
+        taken: false
     };
 
-    achievementMessage = "";
-    achievementMessageTime = 0;
-
-    player.x = 400;
-    player.y = 410;
-
-    const selectedWater =
-        level === 1 ? level1Water : level2Water;
-
-    waterParcels = selectedWater.map(parcel => ({
-        ...parcel,
-        phase: Math.random() * 6
-    }));
-
-    if (level === 1) {
-        bonusParcels = [
-            {
-                x: 180,
-                y: 280,
-                radius: 13,
-                visible: true,
-                phase: Math.random() * 6
-            }
-        ];
-    } else {
-        bonusParcels = [
-            {
-                x: 180,
-                y: 280,
-                radius: 13,
-                visible: true,
-                phase: Math.random() * 6
-            },
-            {
-                x: 550,
-                y: 170,
-                radius: 13,
-                visible: true,
-                phase: Math.random() * 6
-            }
-        ];
-    }
-
-    updateHUD();
-    updateAchievementDisplay();
-}
-
-// UPDATE HUD
-function updateHUD() {
-    scoreDisplay.textContent = score;
-    waterDisplay.textContent = collectedWater;
-    cisternDisplay.textContent = transferredWater;
-    levelDisplay.textContent = level;
-
-    pumpStatusDisplay.textContent =
-        pumpActive ? "ON" : "OFF";
-
-    pumpStatusDisplay.style.color =
-        pumpActive ? "#42f59b" : "#ff7777";
-
-    progressBar.style.width =
-        (transferredWater / maxWater) * 100 + "%";
-
-    const challengeProgress =
-        document.getElementById("challengeProgress");
-
-    const challengeText =
-        document.getElementById("challengeText");
-
-    if (challengeProgress && challengeText) {
-        const percentage = Math.min(
-            (totalWaterCollected / challengeTarget) * 100,
-            100
-        );
-
-        challengeProgress.style.width = percentage + "%";
-
-        challengeText.textContent = challengeCompleted
-            ? "Water Challenge Completed!"
-            : `Collect ${challengeTarget} Water Parcels (${totalWaterCollected}/${challengeTarget})`;
-    }
-
-    updateAchievementDisplay();
-}
-
-// ACHIEVEMENT DISPLAY
-function updateAchievementDisplay() {
-    const achievementBox =
-        document.getElementById("achievementList");
-
-    if (!achievementBox) return;
-
-    achievementBox.innerHTML = `
-        <h3>🏆 Mining Achievements</h3>
-
-        <p>${achievements.firstWater ? "✅" : "🔒"}
-        First Water Collector</p>
-
-        <p>${achievements.goldenHunter ? "✅" : "🔒"}
-        Golden Hunter</p>
-
-        <p>${achievements.waterMaster ? "✅" : "🔒"}
-        Water Master</p>
-
-        <p>${achievements.pumpOperator ? "✅" : "🔒"}
-        Pump Operator</p>
-    `;
-}
-
-// UNLOCK ACHIEVEMENT
-function unlockAchievement(name, key) {
-    if (achievements[key]) return;
-
-    achievements[key] = true;
-
-    achievementMessage = "🏆 Achievement Unlocked: " + name;
-    achievementMessageTime = 180;
-
-    messageDisplay.textContent = achievementMessage;
-    updateAchievementDisplay();
-}
-// DRAW ACHIEVEMENT NOTIFICATION
-function drawAchievementNotification() {
-    if (achievementMessageTime <= 0) return;
-
-    ctx.save();
-
-    ctx.fillStyle = "rgba(10, 25, 35, 0.92)";
-    ctx.fillRect(190, 20, 420, 45);
-
-    ctx.strokeStyle = "#ffd700";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(190, 20, 420, 45);
-
-    ctx.fillStyle = "#ffd700";
-    ctx.font = "bold 16px Arial";
-    ctx.textAlign = "center";
-
-    ctx.fillText(achievementMessage, 400, 48);
-
-    ctx.textAlign = "left";
-    ctx.restore();
-
-    achievementMessageTime--;
-}
-
-// DRAW MINE
-function drawMine() {
-    ctx.fillStyle = "#172b37";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.strokeStyle = "#29495b";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(30, 30, 740, 440);
-
-    const rocks = [
-        [70, 100, 25],
-        [180, 180, 18],
-        [300, 90, 22],
-        [470, 130, 20],
-        [720, 190, 25],
-        [100, 300, 18],
-        [350, 330, 24],
-        [720, 350, 20]
-    ];
-
-    rocks.forEach(rock => {
-        ctx.fillStyle = "#53616b";
-        ctx.beginPath();
-        ctx.arc(rock[0], rock[1], rock[2], 0, Math.PI * 2);
-        ctx.fill();
-    });
-
-    ctx.fillStyle = "#18c9ff";
-
-    [
-        [150, 150],
-        [260, 250],
-        [500, 100],
-        [680, 250],
-        [380, 450]
-    ].forEach(point => {
-        ctx.beginPath();
-        ctx.moveTo(point[0], point[1] - 12);
-        ctx.lineTo(point[0] + 9, point[1]);
-        ctx.lineTo(point[0], point[1] + 12);
-        ctx.lineTo(point[0] - 9, point[1]);
-        ctx.closePath();
-        ctx.fill();
-    });
-
-    ctx.fillStyle = "#d5a64c";
-    ctx.font = "14px Arial";
-
-    ctx.fillText("MINING ZONE", 55, 55);
-    ctx.fillText("PUMP STATION", 510, 220);
-}
-
-// DRAW VEHICLE
-function drawVehicle() {
-    const bounce = Math.sin(visualTime / 110) * 2;
-    const wheelRotation = visualTime / 100;
-
-    ctx.save();
-    ctx.translate(0, bounce);
-
-    ctx.fillStyle = "#1686c5";
-    ctx.fillRect(
-        player.x - 32,
-        player.y - 19,
-        64,
-        30
-    );
-
-    ctx.fillStyle = "#8de5ff";
-    ctx.fillRect(
-        player.x - 13,
-        player.y - 34,
-        29,
-        17
-    );
-
-    ctx.fillStyle = "#f5ce42";
-    ctx.fillRect(
-        player.x + 23,
-        player.y - 12,
-        9,
-        7
-    );
-
-    [-20, 20].forEach(offset => {
-        ctx.save();
-        ctx.translate(player.x + offset, player.y + 13);
-        ctx.rotate(wheelRotation);
-
-        ctx.fillStyle = "#111";
-        ctx.beginPath();
-        ctx.arc(0, 0, 9, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = "#aaa";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-5, 0);
-        ctx.lineTo(5, 0);
-        ctx.moveTo(0, -5);
-        ctx.lineTo(0, 5);
-        ctx.stroke();
-
-        ctx.restore();
-    });
-
-    ctx.fillStyle = "#fff";
-    ctx.font = "10px Arial";
-    ctx.fillText("CA-01", player.x - 13, player.y + 1);
-
-    ctx.restore();
-}
-
-// DRAW PUMP
-function drawPump() {
-    ctx.fillStyle = "#8a969d";
-    ctx.fillRect(500, 310, 12, 65);
-    ctx.fillRect(690, 310, 12, 65);
-
-    ctx.fillStyle = pumpActive
-        ? "#178e72"
-        : "#647681";
-
-    ctx.fillRect(500, 275, 200, 45);
-
-    ctx.save();
-    ctx.translate(600, 297);
-    ctx.rotate(pumpRotation);
-
-    ctx.fillStyle = "#f0bd49";
-    ctx.fillRect(-85, -5, 170, 10);
-
-    ctx.strokeStyle = "#f8e1a0";
-    ctx.lineWidth = 7;
-
-    for (let i = -75; i <= 75; i += 22) {
-        ctx.beginPath();
-        ctx.ellipse(i, 0, 10, 18, 0, 0, Math.PI * 2);
-        ctx.stroke();
-    }
-
-    ctx.restore();
-
-    ctx.fillStyle = "#fff";
-    ctx.font = "13px Arial";
-    ctx.fillText("ARCHIMEDES PUMP", 535, 260);
-}
-
-// DRAW CISTERN
-function drawCistern() {
-    ctx.fillStyle = "#657d8a";
-    ctx.fillRect(625, 65, 110, 75);
-
-    ctx.fillStyle = "#0b2638";
-    ctx.fillRect(632, 72, 96, 60);
-
-    const waterHeight =
-        (transferredWater / maxWater) * 60;
-
-    ctx.fillStyle = "#12bdf2";
-    ctx.fillRect(
-        632,
-        132 - waterHeight,
-        96,
-        waterHeight
-    );
-
-    ctx.strokeStyle = "#d6e8ef";
-    ctx.strokeRect(625, 65, 110, 75);
-
-    ctx.fillStyle = "#fff";
-    ctx.fillText("UPPER CISTERN", 625, 55);
-}
-
-// DRAW WATER PARCELS
-function drawWater() {
-    waterParcels.forEach(parcel => {
-        const bob = Math.sin(
-            Date.now() / 250 + parcel.phase
-        ) * 3;
-
-        ctx.save();
-        ctx.shadowColor = "#14caff";
-        ctx.shadowBlur = 10;
-
-        ctx.fillStyle = "#14caff";
-        ctx.beginPath();
-
-        ctx.arc(
-            parcel.x,
-            parcel.y + bob,
-            parcel.radius,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-        ctx.restore();
-    });
-}
-
-// DRAW GOLDEN BONUSES
-function drawBonusParcel() {
-    bonusParcels.forEach(parcel => {
-        if (!parcel.visible) return;
-
-        const bob = Math.sin(
-            Date.now() / 200 + parcel.phase
-        ) * 5;
-
-        ctx.save();
-
-        ctx.shadowColor = "#ffd700";
-        ctx.shadowBlur = 20;
-
-        ctx.fillStyle = "#ffd700";
-        ctx.beginPath();
-
-        ctx.arc(
-            parcel.x,
-            parcel.y + bob,
-            parcel.radius,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 12px Arial";
-
-        ctx.fillText(
-            "+50",
-            parcel.x - 12,
-            parcel.y - 20 + bob
-        );
-
-        for (let i = 0; i < 4; i++) {
-            const angle = visualTime / 300 + i * Math.PI / 2;
-            const sx = parcel.x + Math.cos(angle) * 20;
-            const sy = parcel.y + bob + Math.sin(angle) * 20;
-
-            ctx.fillStyle = "#fff7b0";
-            ctx.fillRect(sx - 2, sy - 2, 4, 4);
-        }
-
-        ctx.restore();
-    });
-}
-
-// COLLECT GOLDEN BONUS
-function collectBonus() {
-    bonusParcels.forEach(parcel => {
-        if (!parcel.visible) return;
-
-        const dx = player.x - parcel.x;
-        const dy = player.y - parcel.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        if (distance < 35) {
-            parcel.visible = false;
-            bonusCollected = true;
-
-            bonusScore += 50;
-            score += 50;
-
-            createVisualParticles(
-                parcel.x,
-                parcel.y,
-                "#ffd700",
-                20,
-                4
-            );
-
-            screenFlash = 5;
-
-            unlockAchievement(
-                "Golden Hunter",
-                "goldenHunter"
-            );
-
-            messageDisplay.textContent =
-                "GOLDEN BONUS COLLECTED! +50 POINTS!";
-
-            updateHUD();
-        }
-    });
-}
-
-// DRAW MOVING MINE CART
-function drawMineCart() {
-    ctx.fillStyle = "#9b5b27";
-
-    ctx.fillRect(
-        mineCart.x,
-        mineCart.y,
-        mineCart.width,
-        mineCart.height
-    );
-
-    ctx.fillStyle = "#f3b34c";
-
-    ctx.fillRect(
-        mineCart.x + 10,
-        mineCart.y - 10,
-        55,
-        10
-    );
-
-    [-1, 1].forEach((_, index) => {
-        const wheelX = mineCart.x + (index === 0 ? 15 : 60);
-
-        ctx.save();
-        ctx.translate(wheelX, mineCart.y + 38);
-        ctx.rotate(visualTime / 90);
-
-        ctx.fillStyle = "#111";
-        ctx.beginPath();
-        ctx.arc(0, 0, 8, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.strokeStyle = "#bbb";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(-5, 0);
-        ctx.lineTo(5, 0);
-        ctx.moveTo(0, -5);
-        ctx.lineTo(0, 5);
-        ctx.stroke();
-
-        ctx.restore();
-    });
-}
-
-// UPDATE MOVING CART
-function updateMineCart() {
-    mineCart.x += mineCart.speed;
-
-    if (mineCart.x > 700 || mineCart.x < 50) {
-        mineCart.speed *= -1;
-    }
-
-    const hit =
-        Math.abs(player.x - (mineCart.x + 37)) < 55 &&
-        Math.abs(player.y - mineCart.y) < 35;
-
-    if (hit && rockHitCooldown <= 0) {
-        gameTime = Math.max(0, gameTime - 3);
-        rockHitCooldown = 60;
-
-        messageDisplay.textContent =
-            "Mine Cart Hit! 3 Seconds Lost!";
-    }
-}
-
-// CREATE FALLING ROCK
-function createFallingRock() {
-    fallingRocks.push({
-        x: 60 + Math.random() * 680,
-        y: 45,
-        radius: 12,
-        speed: level === 1
-            ? 2 + Math.random() * 1.5
-            : 3 + Math.random() * 2
-    });
-}
-
-// DRAW FALLING ROCKS
-function drawFallingRocks() {
-    fallingRocks.forEach(rock => {
-        ctx.fillStyle = "#89949c";
-        ctx.beginPath();
-
-        ctx.arc(
-            rock.x,
-            rock.y,
-            rock.radius,
-            0,
-            Math.PI * 2
-        );
-
-        ctx.fill();
-    });
-}
-
-// UPDATE FALLING ROCKS
-function updateFallingRocks(deltaTime) {
-    rockSpawnTimer += deltaTime;
-
-    const spawnInterval = level === 1 ? 3000 : 1800;
-
-    if (rockSpawnTimer >= spawnInterval) {
-        createFallingRock();
-        rockSpawnTimer = 0;
-    }
-
-    fallingRocks.forEach(rock => {
-        rock.y += rock.speed;
-
-        const dx = player.x - rock.x;
-        const dy = player.y - rock.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        if (distance < 28 && rockHitCooldown <= 0) {
-            gameTime = Math.max(0, gameTime - 5);
-            rockHitCooldown = 60;
-            rock.y = 600;
-
-            messageDisplay.textContent =
-                "FALLING ROCK HIT! 5 SECONDS LOST!";
-        }
-    });
-
-    fallingRocks = fallingRocks.filter(
-        rock => rock.y < 500
-    );
-}
-// DRAW SPEED BOOST
-function drawSpeedBoost() {
-    if (!speedBoost.visible) return;
-
-    const bob = Math.sin(
-        Date.now() / 200 + speedBoost.phase
-    ) * 5;
-
-    ctx.save();
-
-    ctx.shadowColor = "#39ff88";
-    ctx.shadowBlur = 15;
-
-    ctx.fillStyle = "#39ff88";
-    ctx.beginPath();
-
-    ctx.arc(
-        speedBoost.x,
-        speedBoost.y + bob,
-        14,
-        0,
-        Math.PI * 2
-    );
-
-    ctx.fill();
-
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = "#102b1c";
-    ctx.font = "bold 17px Arial";
-
-    ctx.fillText(
-        "S",
-        speedBoost.x - 5,
-        speedBoost.y + 6 + bob
-    );
-
-    ctx.restore();
-}
-
-// COLLECT SPEED BOOST
-function collectSpeedBoost() {
-    if (!speedBoost.visible) return;
-
-    const dx = player.x - speedBoost.x;
-    const dy = player.y - speedBoost.y;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-
-    if (distance < 35) {
-        speedBoost.visible = false;
-
-        player.speed = normalPlayerSpeed * 2;
-        speedBoostTime = 5000;
-
-        createVisualParticles(
-            speedBoost.x,
-            speedBoost.y,
-            "#39ff88",
-            18,
-            3
-        );
-
-        messageDisplay.textContent =
-            "SPEED BOOST ACTIVATED!";
-
-        updateHUD();
-    }
-}
-
-// UPDATE PLAYER
-function updatePlayer() {
-    if (keys.ArrowUp) player.y -= player.speed;
-    if (keys.ArrowDown) player.y += player.speed;
-    if (keys.ArrowLeft) player.x -= player.speed;
-    if (keys.ArrowRight) player.x += player.speed;
-
-    player.x = Math.max(
-        45,
-        Math.min(755, player.x)
-    );
-
-    player.y = Math.max(
-        65,
-        Math.min(455, player.y)
-    );
-}
-
-// CHALLENGE
-function checkChallenge() {
-    if (
-        totalWaterCollected >= challengeTarget &&
-        !challengeCompleted
-    ) {
-        challengeCompleted = true;
-        score += 30;
-
-        messageDisplay.textContent =
-            "CHALLENGE COMPLETED! +30 BONUS POINTS!";
-
-        updateHUD();
-    }
-}
-
-
-// COLLECT WATER
-function collectWater() {
-    waterParcels = waterParcels.filter(parcel => {
-        const dx = player.x - parcel.x;
-        const dy = player.y - parcel.y;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-
-        if (distance < 35) {
-            collectedWater++;
-            totalWaterCollected++;
-            score += 10;
-
-            // Blue water particle animation
-            createVisualParticles(
-                parcel.x,
-                parcel.y,
-                "#14caff",
-                14,
-                3
-            );
-
-            // Water collection score animation
-            createVisualParticles(
-                parcel.x,
-                parcel.y - 15,
-                "#ffffff",
-                6,
-                2
-            );
-
-            unlockAchievement(
-                "First Water Collector",
-                "firstWater"
-            );
-
-            if (totalWaterCollected >= 5) {
-                unlockAchievement(
-                    "Water Master",
-                    "waterMaster"
-                );
-            }
-
-            messageDisplay.textContent =
-                "Water Parcel Collected! +10";
-
-            updateHUD();
-            checkChallenge();
-
-            return false;
-        }
-
-        return true;
-    });
-}
-
-// TIMER DISPLAY
-function drawTimer() {
-    ctx.save();
-
-    ctx.fillStyle = gameTime <= 10
-        ? "#ff3333"
-        : "#ffffff";
-
-    ctx.font = "bold 20px Arial";
-    ctx.textAlign = "right";
-
-    ctx.fillText(
-        "TIME: " + Math.ceil(gameTime) + "s",
-        canvas.width - 40,
-        65
-    );
-
-    ctx.textAlign = "left";
-    ctx.restore();
-}
-
-// UPDATE TIMER
-function updateTimer(deltaTime) {
-    gameTime -= deltaTime / 1000;
-
-    if (gameTime <= 10 && !timerWarningShown) {
-        timerWarningShown = true;
-
-        messageDisplay.textContent =
-            "WARNING! ONLY 10 SECONDS LEFT!";
-    }
-
-    if (gameTime <= 0) {
-        gameTime = 0;
-        gameOver();
-    }
-}
-
-// UPDATE GAME STATE
-function setGameState(newState) {
-    gameState = newState;
-
-    gameRunning =
-        newState === GAME_STATES.READY ||
-        newState === GAME_STATES.PLAYING;
-
-    updateGameControlButtons();
-}
-
-// CREATE PAUSE AND RESTART BUTTONS
-function createGameControls() {
-    if (pauseButton && restartButton) return;
-
-    const controlStyle = `
-        padding: 10px 16px;
-        border: 1px solid #6ccff6;
-        border-radius: 8px;
-        background: #102b3b;
-        color: white;
-        font-weight: bold;
-        cursor: pointer;
-        margin: 4px;
-        z-index: 1000;
-    `;
-
-    pauseButton = document.createElement("button");
-    pauseButton.id = "phase22PauseBtn";
-    pauseButton.textContent = "⏸ Pause";
-    pauseButton.style.cssText = controlStyle;
-    pauseButton.addEventListener("click", togglePause);
-
-    restartButton = document.createElement("button");
-    restartButton.id = "phase22RestartBtn";
-    restartButton.textContent = "↻ Restart";
-    restartButton.style.cssText = controlStyle;
-
-    restartButton.addEventListener("click", () => {
-        startGame(level);
-    });
-
-    const controls = document.createElement("div");
-    controls.id = "phase22GameControls";
-
-    controls.style.cssText = `
-        position: fixed;
-        top: 12px;
-        right: 16px;
-        display: none;
-        z-index: 1000;
-    `;
-
-    controls.appendChild(pauseButton);
-    controls.appendChild(restartButton);
-
-    document.body.appendChild(controls);
-}
-
-function updateGameControlButtons() {
-    const controls =
-        document.getElementById("phase22GameControls");
-
-    if (!controls) return;
-
-    const active =
-        gameState === GAME_STATES.READY ||
-        gameState === GAME_STATES.PLAYING ||
-        gameState === GAME_STATES.PAUSED;
-
-    controls.style.display = active ? "block" : "none";
-
-    if (pauseButton) {
-        pauseButton.textContent =
-            gameState === GAME_STATES.PAUSED
-                ? "▶ Resume"
-                : "⏸ Pause";
-
-        pauseButton.disabled =
-            gameState === GAME_STATES.READY;
-    }
-}
-
-// DRAW STATE OVERLAY
-function drawStateOverlay(title, subtitle) {
-    ctx.save();
-
-    ctx.fillStyle = "rgba(0, 0, 0, 0.72)";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#ffd45c";
-    ctx.font = "bold 42px Arial";
-
-    ctx.fillText(
-        title,
-        canvas.width / 2,
-        canvas.height / 2 - 12
-    );
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "18px Arial";
-
-    ctx.fillText(
-        subtitle,
-        canvas.width / 2,
-        canvas.height / 2 + 28
-    );
-
-    ctx.textAlign = "left";
-    ctx.restore();
-}
-
-// PAUSE / RESUME GAME
-function togglePause() {
-    if (gameState === GAME_STATES.PLAYING) {
-        setGameState(GAME_STATES.PAUSED);
-        cancelAnimationFrame(animationId);
-
-        drawPauseScreen();
-
-        messageDisplay.textContent =
-            "Game Paused. Press P or Resume to continue.";
-
-        return;
-    }
-
-    if (gameState === GAME_STATES.PAUSED) {
-        setGameState(GAME_STATES.PLAYING);
-
-        lastFrameTime = 0;
-
-        messageDisplay.textContent = "Game Resumed!";
-
-        animationId = requestAnimationFrame(gameLoop);
-    }
-}
-
-// DRAW PAUSE SCREEN
-function drawPauseScreen() {
-    drawMine();
-    drawCistern();
-    drawPump();
-    drawWater();
-    drawBonusParcel();
-    drawMineCart();
-    drawFallingRocks();
-    drawSpeedBoost();
-    drawVehicle();
-    drawTimer();
-    drawAchievementNotification();
-
-    drawStateOverlay(
-        "PAUSED",
-        "Press P or click Resume to continue"
-    );
-}
-// RESTART CURRENT LEVEL
-function restartCurrentLevel() {
-    startGame(level);
-}
-
-// GAME OVER
-function gameOver() {
-    setGameState(GAME_STATES.GAME_OVER);
-    cancelAnimationFrame(animationId);
-
-    messageDisplay.textContent = "TIME UP! TRY AGAIN!";
-
-    document.getElementById("endGameTitle").textContent =
-        "GAME OVER!";
-
-    document.getElementById("endGameMessage").textContent =
-        "Time is up! Try again.";
-
-    document.getElementById("endGameScore").textContent = score;
-
-    document.getElementById("replayCurrentBtn").textContent =
-        "↻ Replay Level";
-
-    document.getElementById("nextLevelBtn").classList.add("hidden");
-
-    gameScreen.classList.remove("hidden");
-    completeScreen.classList.add("hidden");
-
-    document.getElementById("endGameOverlay").classList.remove("hidden");
-}
-
-// TOGGLE PUMP
-function togglePump() {
-    const dx = player.x - 600;
-    const dy = player.y - 297;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-
-    if (distance > 150) {
-        messageDisplay.textContent =
-            "Move closer to the pump!";
-        return;
-    }
-
-    pumpActive = !pumpActive;
-
-    messageDisplay.textContent = pumpActive
-        ? "Pump Activated! Press E to transfer water."
-        : "Pump Deactivated.";
-
-    updateHUD();
-}
-
-// TRANSFER WATER
-function transferWater() {
-    const dx = player.x - 600;
-    const dy = player.y - 297;
-    const distance = Math.sqrt(dx * dx + dy * dy);
-
-    if (distance > 150) {
-        messageDisplay.textContent =
-            "Move closer to the pump!";
-        return;
-    }
-
-    if (!pumpActive) {
-        togglePump();
-        return;
-    }
-
-    if (collectedWater <= 0) {
-        messageDisplay.textContent =
-            "Collect water parcels first!";
-        return;
-    }
-
-    if (transferredWater >= maxWater) {
-        messageDisplay.textContent =
-            "Cistern is full!";
-        return;
-    }
-
-    collectedWater--;
-    transferredWater++;
-    score += 20;
-
-    createVisualParticles(600, 297, "#14caff", 12, 3);
-
-    unlockAchievement(
-        "Pump Operator",
-        "pumpOperator"
-    );
-
-    messageDisplay.textContent =
-        "Water Transferred Successfully!";
-
-    updateHUD();
-
-    if (transferredWater === maxWater) {
-        completeLevel();
-    }   
-}
-
-// E KEY
-function handleEKey() {
-    if (!pumpActive) {
-        togglePump();
-    } else {
-        transferWater();
-    }
-}
-
-
-
-function completeLevel() {
-    setGameState(GAME_STATES.LEVEL_COMPLETED);
-    cancelAnimationFrame(animationId);
-
-    if (level === 1) {
-        level2Unlocked = true;
-
-        localStorage.setItem(
-            "cobaltLevel2Unlocked",
-            "true"
-        );
-
-        document.getElementById("endGameTitle").textContent =
-            "LEVEL 1 COMPLETED!";
-
-        document.getElementById("endGameMessage").textContent =
-            "Excellent! Level 2 is unlocked.";
-
-        document.getElementById("nextLevelBtn").classList.remove("hidden");
-
-    } else {
-        document.getElementById("endGameTitle").textContent =
-            "LEVEL 2 COMPLETED!";
-
-        document.getElementById("endGameMessage").textContent =
-            "Congratulations! You completed the game.";
-
-        document.getElementById("nextLevelBtn").classList.add("hidden");
-    }
-
-    document.getElementById("endGameScore").textContent = score;
-
-    gameScreen.classList.remove("hidden");
-    completeScreen.classList.add("hidden");
-
-    document.getElementById("endGameOverlay").classList.remove("hidden");
-}
-
-// GAME LOOP
-function gameLoop(timestamp = 0) {
-    if (!gameRunning) return;
-
-    const deltaTime = lastFrameTime
-        ? Math.min(timestamp - lastFrameTime, 50)
-        : 16;
-
-    lastFrameTime = timestamp;
-
-    // READY STATE
-    if (gameState === GAME_STATES.READY) {
-        updateVisualEffects(deltaTime);
-
-        drawMine();
-        drawCistern();
-        drawPump();
-        drawWater();
-        drawBonusParcel();
-        drawMineCart();
-        drawFallingRocks();
-        drawSpeedBoost();
-        drawVehicle();
-        drawVisualEffects();
-
-        readyCountdownTimer += deltaTime;
-
-        if (readyCountdownTimer >= 1000) {
-            readyCountdown--;
-            readyCountdownTimer = 0;
-        }
-
-        if (readyCountdown > 0) {
-            drawStateOverlay(
-                String(readyCountdown),
-                "Get Ready!"
-            );
-        } else {
-            setGameState(GAME_STATES.PLAYING);
-
-            messageDisplay.textContent =
-                "GO! Collect water and fill the cistern!";
-
-            lastFrameTime = timestamp;
-        }
-
-        animationId = requestAnimationFrame(gameLoop);
-        return;
-    }
-
-    if (gameState !== GAME_STATES.PLAYING) return;
-
-    updateVisualEffects(deltaTime);
-    updateTimer(deltaTime);
-
-    if (gameState !== GAME_STATES.PLAYING) return;
-
-    updatePlayer();
-
-    if (pumpActive) {
-        pumpRotation += 0.06;
-    }
-
-    if (rockHitCooldown > 0) {
-        rockHitCooldown--;
-    }
-
-    if (speedBoostTime > 0) {
-        speedBoostTime -= deltaTime;
-
-        if (speedBoostTime <= 0) {
-            player.speed = normalPlayerSpeed;
-
-            messageDisplay.textContent =
-                "Speed Boost Finished!";
-        }
-    }
-
-    updateMineCart();
-    updateFallingRocks(deltaTime);
-
-    collectWater();
-    collectBonus();
-    collectSpeedBoost();
-
-    drawMine();
-    drawCistern();
-    drawPump();
-
-    drawWater();
-    drawBonusParcel();
-
-    drawMineCart();
-    drawFallingRocks();
-    drawSpeedBoost();
-
-    drawVehicle();
-    drawTimer();
-
-    drawAchievementNotification();
-    drawVisualEffects();
-
-    animationId = requestAnimationFrame(gameLoop);
+    rocks.push({ x: 250, y: 0, speed: 2 });
+    rocks.push({ x: 570, y: 0, speed: 2.5 });
 }
 
 // START GAME
-function startGame(selectedLevel = 1) {
+function startGame(newLevel = 1) {
+    clearInterval(timerId);
+    clearTimeout(transitionId);
+    clearTimeout(processingId);
     cancelAnimationFrame(animationId);
 
-    level = selectedLevel;
-    resetGame();
+    level = newLevel;
+   if (level === 1) {
+    target = 4;
+    time = 30;
+} else {
+    target = 7;
+    time = 60;
+}
+    collected = 0;
+    stored = 0;
 
-    homeScreen.classList.add("hidden");
-    completeScreen.classList.add("hidden");
-    gameScreen.classList.remove("hidden");
-document.getElementById("endGameOverlay").classList.add("hidden");
-    animateScreen(gameScreen);
+    player.x = 70;
+    player.y = 250;
+    player.speed = 4;
 
-    messageDisplay.textContent =
-        level === 1
-            ? "LEVEL 1: Beginner Mine - Collect 5 Water Parcels!"
-            : "LEVEL 2: Advanced Mine - Collect 8 Water Parcels!";
+    pumpActive = false;
+    processing = false;
+    speedBoost = 0;
 
-    readyCountdown = 3;
-    readyCountdownTimer = 0;
-    lastFrameTime = 0;
+    running = true;
+    paused = false;
+    gameEnded = false;
 
-    createGameControls();
-    setGameState(GAME_STATES.READY);
+    cart.x = 400;
+    cart.speed = 2;
+
+    createItems();
+    updateHUD();
+
+    overlay.classList.add("hidden");
+    instructionPanel.classList.remove("show");
+    howToPlayBtn.classList.remove("hidden");
+    overlayBtn.textContent = "START GAME";
+    overlayBtn.onclick = null;
+
+    document.getElementById("pauseBtn").textContent = "PAUSE";
+
+    timerId = setInterval(() => {
+        if (!running || paused || gameEnded) return;
+
+        time--;
+        updateHUD();
+
+        if (time <= 0) {
+            endGame(false);
+        }
+    }, 1000);
 
     animationId = requestAnimationFrame(gameLoop);
 }
 
-// STOP GAME
-function stopGame() {
-    setGameState(GAME_STATES.HOME);
+// BACKGROUND
+function drawGame() { 
+    ctx.clearRect(0, 0, 900, 520);
+
+    const bg = ctx.createLinearGradient(0, 0, 0, 520);
+    bg.addColorStop(0, "#100d2c");
+    bg.addColorStop(0.5, "#172c50");
+    bg.addColorStop(1, "#091b30");
+
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 900, 520);
+
+    const glow = ctx.createRadialGradient(450, 180, 10, 450, 180, 350);
+    glow.addColorStop(0, "rgba(76,170,255,0.24)");
+    glow.addColorStop(1, "rgba(10,10,50,0)");
+
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 900, 520);
+
+    // Cave mountains
+    ctx.fillStyle = "#172444";
+    ctx.beginPath();
+    ctx.moveTo(0, 270);
+    ctx.lineTo(100, 140);
+    ctx.lineTo(210, 260);
+    ctx.lineTo(330, 120);
+    ctx.lineTo(470, 260);
+    ctx.lineTo(610, 130);
+    ctx.lineTo(760, 260);
+    ctx.lineTo(850, 150);
+    ctx.lineTo(900, 240);
+    ctx.lineTo(900, 475);
+    ctx.lineTo(0, 475);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cave ceiling
+    ctx.fillStyle = "#202d51";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(900, 0);
+    ctx.lineTo(900, 100);
+    ctx.lineTo(790, 150);
+    ctx.lineTo(690, 100);
+    ctx.lineTo(570, 155);
+    ctx.lineTo(450, 95);
+    ctx.lineTo(330, 155);
+    ctx.lineTo(210, 100);
+    ctx.lineTo(90, 155);
+    ctx.lineTo(0, 100);
+    ctx.closePath();
+    ctx.fill();
+}
+    // Hanging crystals
+    const hanging = [
+        [80, 110], [230, 125], [390, 90],
+        [570, 125], [760, 105], [860, 140]
+    ];
+
+    hanging.forEach(([x, y], i) => {
+        ctx.save();
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = "#a45bff";
+        ctx.fillStyle = i % 2 === 0 ? "#8e5cff" : "#37dfff";
+
+        ctx.beginPath();
+        ctx.moveTo(x - 10, y);
+        ctx.lineTo(x, y + 42);
+        ctx.lineTo(x + 10, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    });
+
+    // Magical waterfalls
+    const water = ctx.createLinearGradient(0, 130, 0, 420);
+    water.addColorStop(0, "rgba(40,220,255,0.05)");
+    water.addColorStop(0.5, "rgba(40,220,255,0.38)");
+    water.addColorStop(1, "rgba(40,220,255,0.02)");
+
+    ctx.fillStyle = water;
+    ctx.fillRect(120, 145, 35, 290);
+    ctx.fillRect(745, 155, 25, 270);
+
+    ctx.strokeStyle = "rgba(130,245,255,0.45)";
+    ctx.lineWidth = 2;
+
+    for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(125 + i * 7, 150);
+        ctx.lineTo(125 + i * 7, 420);
+        ctx.stroke();
+    }
+
+    // Floor
+    const floor = ctx.createLinearGradient(0, 440, 0, 520);
+    floor.addColorStop(0, "#24385d");
+    floor.addColorStop(1, "#101c38");
+
+    ctx.fillStyle = floor;
+    ctx.fillRect(0, 440, 900, 80);
+
+    ctx.fillStyle = "rgba(74,190,255,0.13)";
+    ctx.fillRect(0, 440, 900, 8);
+
+    // Decorative crystals
+    const decorations = [
+        [45, 380], [180, 425], [300, 390],
+        [480, 430], [650, 390], [820, 420]
+    ];
+
+    decorations.forEach(([x, y], i) => {
+        ctx.save();
+        ctx.shadowBlur = 22;
+        ctx.shadowColor = i % 2 === 0 ? "#30eaff" : "#b66cff";
+        ctx.fillStyle = i % 2 === 0 ? "#36dfff" : "#ad6cff";
+
+        ctx.beginPath();
+        ctx.moveTo(x, y - 30);
+        ctx.lineTo(x + 14, y);
+        ctx.lineTo(x + 5, y + 18);
+        ctx.lineTo(x - 8, y + 18);
+        ctx.lineTo(x - 14, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    });
+
+    // Floating particles
+    for (let i = 0; i < 35; i++) {
+        const x = (i * 97 + 30) % 900;
+        const y = (i * 61 + 40) % 430;
+
+        ctx.fillStyle = i % 2 === 0
+            ? "rgba(75,225,255,0.7)"
+            : "rgba(190,120,255,0.7)";
+
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // Red collectible crystals
+    crystals.forEach(c => {
+        if (!c.taken) drawCrystal(c.x, c.y);
+    });
+
+    // Golden bonuses
+    bonuses.forEach(b => {
+        if (!b.taken) {
+            ctx.save();
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = "#ffd700";
+            ctx.fillStyle = "#1aa762";
+
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.fillStyle = "#111";
+            ctx.font = "bold 14px Arial";
+            ctx.fillText("+", b.x - 4, b.y + 5);
+        }
+    });
+
+    // Green speed boost
+  
+function drawSpeedItem() {
+    if (speedItem.taken) return;
+
+    ctx.save();
+
+    ctx.shadowColor = "#00FF00";
+    ctx.shadowBlur = 30;
+
+    // Green outer ball
+    ctx.beginPath();
+    ctx.arc(speedItem.x, speedItem.y, 25, 0, Math.PI * 2);
+    ctx.fillStyle = "#00FF00";
+    ctx.fill();
+
+    // Bright green inner ball
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(speedItem.x, speedItem.y, 19, 0, Math.PI * 2);
+    ctx.fillStyle = "#ADFF2F";
+    ctx.fill();
+
+    // Dark green S
+    ctx.fillStyle = "#18d518";
+    ctx.font = "bold 27px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("S", speedItem.x, speedItem.y);
+
+    ctx.restore();
+}
+// RED CRYSTAL
+function drawCrystal(x, y) {
+    ctx.save();
+
+    ctx.shadowBlur = 25;
+    ctx.shadowColor = "#ff0000";
+
+    const gradient = ctx.createLinearGradient(
+        x - 12, y - 16,
+        x + 12, y + 16
+    );
+
+    gradient.addColorStop(0, "#ffffff");
+    gradient.addColorStop(0.3, "#ff5555");
+    gradient.addColorStop(0.7, "#ff0000");
+    gradient.addColorStop(1, "#8b0000");
+
+    ctx.fillStyle = gradient;
+
+    ctx.beginPath();
+    ctx.moveTo(x, y - 17);
+    ctx.lineTo(x + 12, y - 5);
+    ctx.lineTo(x + 8, y + 13);
+    ctx.lineTo(x - 8, y + 13);
+    ctx.lineTo(x - 12, y - 5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffcccc";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+// GREEN SPEED ITEM
+
+function drawSpeedItem() {
+    if (speedItem.taken) return;
+
+    const bob = Math.sin(Date.now() / 180) * 5;
+    const x = speedItem.x;
+    const y = speedItem.y + bob;
+
+    ctx.save();
+
+    // Bright green glow
+    ctx.shadowColor = "#00ff00";
+    ctx.shadowBlur = 35;
+
+    // Green outer circle
+    ctx.fillStyle = "#00ff00";
+    ctx.beginPath();
+    ctx.arc(x, y, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Light green inner circle
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#7CFF00";
+    ctx.beginPath();
+    ctx.arc(x, y, 19, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dark green S
+    ctx.fillStyle = "#004400";
+    ctx.font = "bold 28px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("S", x, y);
+
+    ctx.restore();
+}
+// PLAYER
+function drawPlayer() {
+    ctx.fillStyle = "#e6a84c";
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+
+    ctx.fillStyle = "#222";
+    ctx.fillRect(player.x + 5, player.y + 8, 5, 5);
+    ctx.fillRect(player.x + 18, player.y + 8, 5, 5);
+
+    ctx.fillStyle = "#f7d58a";
+    ctx.fillRect(player.x + 5, player.y - 5, 18, 7);
+}
+
+// MACHINE
+function drawMachine() {
+    ctx.fillStyle = "#172d3c";
+    ctx.fillRect(machine.x, machine.y, machine.width, machine.height);
+
+    ctx.strokeStyle = "#28dfff";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(machine.x, machine.y, machine.width, machine.height);
+
+    ctx.fillStyle = "#45dfff";
+    ctx.font = "12px Arial";
+    ctx.fillText("CRYSTAL", machine.x + 25, machine.y + 18);
+
+    ctx.strokeStyle = "#45dfff";
+    ctx.strokeRect(machine.x + 18, machine.y + 28, 78, 48);
+
+    if (processing) {
+        ctx.save();
+        ctx.fillStyle = "#20eaff";
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = "#20eaff";
+        ctx.fillRect(machine.x + 45, machine.y + 40, 25, 25);
+        ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(machine.x + 58, machine.y + 100);
+    ctx.rotate(gearAngle);
+
+    ctx.fillStyle = "#b4c5d0";
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#172d3c";
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+
+    ctx.fillStyle = pumpActive ? "#32ff91" : "#888";
+    ctx.fillText(pumpActive ? "ON" : "OFF", machine.x + 48, machine.y + 125);
+}
+
+// CART
+function drawCart() {
+    ctx.fillStyle = "#a66b28";
+    ctx.fillRect(cart.x, cart.y, 75, 30);
+
+    for (let i = 0; i < 2; i++) {
+        const wx = cart.x + 15 + i * 40;
+
+        ctx.save();
+        ctx.translate(wx, cart.y + 33);
+        ctx.rotate(cartWheelAngle);
+
+        ctx.strokeStyle = "#aaa";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-6, 0);
+        ctx.lineTo(6, 0);
+        ctx.moveTo(0, -6);
+        ctx.lineTo(0, 6);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+}
+
+// GAME UPDATE
+function updateGame() {
+    if (!running || paused || gameEnded) return;
+
+    const currentSpeed = speedBoost > 0 ? 8 : player.speed;
+
+    if (keys["ArrowLeft"] || keys["a"]) player.x -= currentSpeed;
+    if (keys["ArrowRight"] || keys["d"]) player.x += currentSpeed;
+    if (keys["ArrowUp"] || keys["w"]) player.y -= currentSpeed;
+    if (keys["ArrowDown"] || keys["s"]) player.y += currentSpeed;
+
+    player.x = Math.max(20, Math.min(850, player.x));
+    player.y = Math.max(30, Math.min(430, player.y));
+
+    if (speedBoost > 0) speedBoost--;
+
+    // Collect red crystals
+    crystals.forEach(c => {
+        if (!c.taken &&
+            Math.abs(player.x - c.x) < 25 &&
+            Math.abs(player.y - c.y) < 25) {
+
+            c.taken = true;
+            collected++;
+            score += 10;
+            updateHUD();
+        }
+    });
+
+    // Collect golden bonuses
+    bonuses.forEach(b => {
+        if (!b.taken &&
+            Math.abs(player.x - b.x) < 25 &&
+            Math.abs(player.y - b.y) < 25) {
+
+            b.taken = true;
+            score += 50;
+            updateHUD();
+        }
+    });
+
+    // Collect green S speed boost
+    if (!speedItem.taken &&
+        Math.abs(player.x - speedItem.x) < 30 &&
+        Math.abs(player.y - speedItem.y) < 30) {
+
+        speedItem.taken = true;
+        speedBoost = 300;
+    }
+
+    // Falling rocks
+    rocks.forEach(r => {
+        r.y += r.speed;
+
+        if (r.y > 500) {
+            r.y = 0;
+            r.x = 100 + Math.random() * 650;
+        }
+
+        if (Math.abs(player.x - r.x) < 22 &&
+            Math.abs(player.y - r.y) < 22) {
+
+            time = Math.max(0, time - 5);
+            r.y = 0;
+            updateHUD();
+        }
+    });
+
+    // Moving cart
+    cart.x += cart.speed;
+
+    if (cart.x > 800 || cart.x < 50) {
+        cart.speed *= -1;
+    }
+
+    cartWheelAngle += 0.1;
+    gearAngle += 0.04;
+
+    if (Math.abs(player.x - (cart.x + 35)) < 35 &&
+        Math.abs(player.y - cart.y) < 30) {
+
+        if (Date.now() - lastHit > 1000) {
+            time = Math.max(0, time - 3);
+            lastHit = Date.now();
+            updateHUD();
+        }
+    }
+
+    if (time <= 0) endGame(false);
+}
+
+// GAME LOOP
+function gameLoop() {
+    if (!running || paused || gameEnded) return;
+
+    updateGame();
+    drawGame();
+drawSpeedItem();
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+// MACHINE DISTANCE
+function nearMachine() {
+    const dx = player.x - (machine.x + 55);
+    const dy = player.y - (machine.y + 70);
+
+    return Math.sqrt(dx * dx + dy * dy) < 120;
+}
+
+// USE MACHINE
+function useMachine() {
+    if (!running || paused || gameEnded) return;
+    if (!nearMachine()) return;
+
+    if (!pumpActive) {
+        pumpActive = true;
+        return;
+    }
+
+    if (collected > 0 && !processing) {
+        processing = true;
+
+        processingId = setTimeout(() => {
+            if (!running || gameEnded) {
+                processing = false;
+                return;
+            }
+
+            collected--;
+            stored++;
+            score += 20;
+            processing = false;
+
+            updateHUD();
+
+            if (stored >= target) {
+                endGame(true);
+            }
+        }, 1400);
+    }
+}
+
+// END GAME
+function endGame(won) {
+    if (gameEnded) return;
+
+    gameEnded = true;
+    running = false;
+
+    clearInterval(timerId);
+    clearTimeout(processingId);
     cancelAnimationFrame(animationId);
+
+    processing = false;
+
+    overlay.classList.remove("hidden");
+    instructionPanel.classList.remove("show");
+    howToPlayBtn.classList.add("hidden");
+
+    if (won && level === 1) {
+        overlayTitle.textContent = "🎉 LEVEL 1 COMPLETED!";
+        overlayMessage.textContent = "Great job! Level 2 starts in 3 seconds.";
+        overlayBtn.textContent = "PLEASE WAIT...";
+
+        transitionId = setTimeout(() => {
+            startGame(2);
+        }, 3000);
+
+    } else if (won) {
+        overlayTitle.textContent = "🏆 MISSION COMPLETED!";
+        overlayMessage.textContent =
+            "You completed all levels! Final Score: " + score;
+
+        overlayBtn.textContent = "PLAY AGAIN";
+
+        overlayBtn.onclick = () => {
+            score = 0;
+            startGame(1);
+        };
+
+    } else {
+        overlayTitle.textContent = "💥 GAME OVER";
+        overlayMessage.textContent =
+            "Time is over! Your score: " + score;
+
+        overlayBtn.textContent = "TRY AGAIN";
+
+        overlayBtn.onclick = () => {
+            score = 0;
+            startGame(1);
+        };
+    }
 }
 
-// GO HOME
-function goHome() {
-    stopGame();
+// HOW TO PLAY
+howToPlayBtn.addEventListener("click", () => {
+    instructionPanel.classList.toggle("show");
 
-    gameScreen.classList.add("hidden");
-    completeScreen.classList.add("hidden");
-    homeScreen.classList.remove("hidden");
+    howToPlayBtn.textContent =
+        instructionPanel.classList.contains("show")
+        ? "📘 HOW TO PLAY ▲"
+        : "📘 HOW TO PLAY ▼";
+});
 
-    animateScreen(homeScreen);
-}
+// START BUTTON
+overlayBtn.addEventListener("click", () => {
+    if (!running && !gameEnded) {
+        score = 0;
+        startGame(1);
+    }
+});
 
-// BUTTONS
-document.getElementById("startBtn").addEventListener("click", () => {
+// PAUSE / RESUME
+document.getElementById("pauseBtn").addEventListener("click", () => {
+    if (!running || gameEnded) return;
+
+    paused = !paused;
+
+    document.getElementById("pauseBtn").textContent =
+        paused ? "RESUME" : "PAUSE";
+
+    if (paused) {
+        cancelAnimationFrame(animationId);
+        drawGame();
+    } else {
+        animationId = requestAnimationFrame(gameLoop);
+    }
+});
+
+// RESTART
+document.getElementById("restartBtn").addEventListener("click", () => {
+    score = 0;
     startGame(1);
 });
 
-document.getElementById("instructionsBtn").addEventListener("click", () => {
-    document.getElementById("instructions").classList.toggle("hidden");
-});
+// KEYBOARD
+document.addEventListener("keydown", e => {
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
 
-document.getElementById("homeBtn").addEventListener("click", goHome);
+    keys[key] = true;
 
-document.getElementById("completeHomeBtn").addEventListener("click", goHome);
-
-document.getElementById("replayBtn").addEventListener("click", () => {
-    startGame(level);
-});
-
-document.getElementById("playLevel2Btn").addEventListener("click", () => {
-    if (level2Unlocked) {
-        startGame(2);
-    }
-});document.getElementById("replayCurrentBtn").addEventListener("click", () => {
-    startGame(level);
-});
-
-document.getElementById("nextLevelBtn").addEventListener("click", () => {
-    if (level === 1 && level2Unlocked) {
-        startGame(2);
-    }
-});
-// KEYBOARD CONTROLS
-document.addEventListener("keydown", event => {
-    if (
-        ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]
-        .includes(event.key)
-    ) {
-        event.preventDefault();
-        keys[event.key] = true;
-    }
-
-    if (
-        event.key.toLowerCase() === "e" &&
-        !event.repeat &&
-        gameState === GAME_STATES.PLAYING
-    ) {
-        handleEKey();
-    }
-
-    if (event.key.toLowerCase() === "p" && !event.repeat) {
-        togglePause();
-    }
-
-    if (
-        event.key.toLowerCase() === "r" &&
-        !event.repeat &&
-        [GAME_STATES.PLAYING, GAME_STATES.PAUSED].includes(gameState)
-    ) {
-        restartCurrentLevel();
+    if (key === "e" && !e.repeat) {
+        useMachine();
     }
 });
 
-document.addEventListener("keyup", event => {
-    keys[event.key] = false;
+document.addEventListener("keyup", e => {
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    keys[key] = false;
 });
 
-// INITIAL SETUP
-injectPhase23Styles();
-
-document.getElementById("playLevel2Btn").disabled =
-    !level2Unlocked;
-
-setGameState(GAME_STATES.HOME);
+// INITIAL DISPLAY
+drawGame();
 updateHUD();

@@ -2,71 +2,798 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cobalt Archimedes</title>
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cobalt Archimedes</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: linear-gradient(135deg, #090d24, #19163d, #071c36);
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+}
+
+h1 {
+    color: #62eaff;
+    letter-spacing: 3px;
+    text-shadow: 0 0 15px #00cfff;
+}
+
+#gameArea { width: min(95%, 900px); margin: 15px auto; }
+
+#hud {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+    background: rgba(15, 35, 68, 0.9);
+    border: 1px solid #3adfff;
+    border-radius: 12px;
+    color: #6beaff;
+    box-shadow: 0 0 12px rgba(0, 210, 255, 0.2);
+}
+
+#hud span { font-size: 14px; }
+
+canvas {
+    width: 100%;
+    display: block;
+    border: 2px solid #52dfff;
+    border-radius: 14px;
+    box-shadow: 0 0 22px rgba(0, 210, 255, 0.4);
+    background: #101b36;
+}
+
+button {
+    background: linear-gradient(135deg, #153c65, #34246b);
+    border: 1px solid #4ce7ff;
+    color: #75edff;
+    padding: 12px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    margin: 6px;
+    font-weight: bold;
+}
+
+button:hover {
+    background: linear-gradient(135deg, #17628b, #593a9c);
+    box-shadow: 0 0 12px #28dfff;
+}
+
+#overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 5, 20, 0.9);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+    padding: 15px;
+}
+
+#popup {
+    width: min(95%, 500px);
+    background: linear-gradient(145deg, #12284c, #241b50);
+    border: 2px solid #3ddfff;
+    border-radius: 16px;
+    padding: 25px;
+    box-shadow: 0 0 30px #176caa;
+}
+
+#popup h2 { color: #65eaff; }
+
+#instructionPanel {
+    display: none;
+    text-align: left;
+    line-height: 1.8;
+    background: rgba(3, 14, 35, 0.8);
+    padding: 12px;
+    border-radius: 8px;
+    margin: 12px 0;
+    font-size: 14px;
+}
+
+#instructionPanel.show { display: block; }
+.hidden { display: none !important; }
+</style>
 </head>
+
 <body>
-  <main class="game-container">
-    <h1>COBALT ARCHIMEDES</h1>
 
-    <section id="homeScreen" class="screen">
-      <h2>Underground Mine Adventure</h2>
-      <p>Explore the mine and operate the Archimedes pump.</p>
-      <button id="startBtn">Start Game</button>
-      <button id="instructionsBtn">Instructions</button>
-      <div id="instructions" class="hidden">
-        <p>Arrow Keys – Move Vehicle</p>
-        <p>E – Activate Pump / Transfer Water</p>
-      </div>
-    </section>
+<h1>💎 COBALT ARCHIMEDES</h1>
 
-    <section id="gameScreen" class="screen hidden">
-      <div class="hud">
-        <div id="achievementList" class="achievement-box"></div>
-        <div class="challenge-box">
-    <h3>Water Challenge</h3>
-    <p id="challengeText">Collect 5 Water Parcels</p>
-    <div class="challenge-track">
-        <div id="challengeProgress"></div>
+<div id="gameArea">
+    <div id="hud">
+        <span>LEVEL: <b id="levelDisplay">1</b></span>
+        <span>SCORE: <b id="scoreDisplay">0</b></span>
+        <span>COLLECTED: <b id="crystalDisplay">0</b></span>
+        <span>STORED: <b id="storedDisplay">0</b></span>
+        <span>REMAINING: <b id="remainingDisplay">4</b></span>
+        <span>TIME: <b id="timeDisplay">30</b></span>
+    </div>
+
+    <canvas id="gameCanvas" width="900" height="520"></canvas>
+
+    <div>
+        <button id="pauseBtn">PAUSE</button>
+        <button id="restartBtn">RESTART</button>
     </div>
 </div>
-        <span>Level: <b id="levelDisplay">1</b></span>
-        <span>Score: <b id="scoreDisplay">0</b></span>
-        <span>Collected: <b id="waterDisplay">0</b></span>
-        <span>Cistern: <b id="cisternDisplay">0</b>/5</span>
-        <span>Pump: <b id="pumpStatus">OFF</b></span>
-      </div>
 
-      <div class="progress-area">
-        <div id="progressBar"></div>
-      </div>
+<div id="overlay">
+    <div id="popup">
+        <h2 id="overlayTitle">💎 COBALT ARCHIMEDES</h2>
+        <p id="overlayMessage">Welcome Miner! Enter the magical crystal mine.</p>
 
-      <canvas id="gameCanvas" width="800" height="500"></canvas>
-      <div id="endGameOverlay" class="end-game-overlay hidden">
-    <h2 id="endGameTitle">LEVEL COMPLETED!</h2>
-    <p id="endGameMessage">Well done!</p>
-    <p>Final Score: <b id="endGameScore">0</b></p>
+        <button id="howToPlayBtn">📘 HOW TO PLAY ▼</button>
 
-    <button id="replayCurrentBtn">↻ Replay Level</button>
-    <button id="nextLevelBtn" class="hidden">Next Level</button>
+        <div id="instructionPanel">
+            <b>🎮 HOW TO PLAY</b>
+            <p>⬅️ ➡️ or A / D - Move left and right</p>
+            <p>⬆️ ⬇️ or W / S - Move up and down</p>
+            <p>💎 Collect Cobalt Crystals.</p>
+            <p>🟡 Golden Bonus gives +50 points.</p>
+            <p>🟢 Green S Ball gives speed boost.</p>
+            <p>🪨 Avoid falling rocks.</p>
+            <p>🚃 Avoid the moving mine cart.</p>
+            <p>⚙️ Go near the machine and press E to activate.</p>
+            <p>Press E again to transfer one crystal.</p>
+            <p>Level 1: Store 4 crystals in 30 seconds.</p>
+            <p>Level 2: Store 7 crystals in 60 seconds.</p>
+        </div>
+
+        <button id="overlayBtn">START GAME</button>
+    </div>
 </div>
-      <p id="message">Collect water parcels and reach the pump.</p>
-      <p class="controls">Arrow Keys: Move | E: Pump / Transfer</p>
-      <button id="homeBtn">Home</button>
-    </section>
 
-    <section id="completeScreen" class="screen hidden">
-      <h2>LEVEL COMPLETED!</h2>
-      <p>Final Score: <b id="finalScore">0</b></p>
-      <p>Level 2 unlocked!</p>
-      <button id="replayBtn">Replay Level</button>
-      <button id="playLevel2Btn">Play Level 2</button>
-      <button id="completeHomeBtn">Home</button>
-    </section>
-  </main>
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
 
-  <script src="script.js"></script>
+const overlay = document.getElementById("overlay");
+const overlayTitle = document.getElementById("overlayTitle");
+const overlayMessage = document.getElementById("overlayMessage");
+const overlayBtn = document.getElementById("overlayBtn");
+const howToPlayBtn = document.getElementById("howToPlayBtn");
+const instructionPanel = document.getElementById("instructionPanel");
+
+const levelDisplay = document.getElementById("levelDisplay");
+const scoreDisplay = document.getElementById("scoreDisplay");
+const crystalDisplay = document.getElementById("crystalDisplay");
+const storedDisplay = document.getElementById("storedDisplay");
+const remainingDisplay = document.getElementById("remainingDisplay");
+const timeDisplay = document.getElementById("timeDisplay");
+
+let level = 1;
+let score = 0;
+let collected = 0;
+let stored = 0;
+let target = 4;
+let time = 30;
+
+let running = false;
+let paused = false;
+let gameEnded = false;
+let pumpActive = false;
+let processing = false;
+let speedBoost = 0;
+
+let animationId = null;
+let timerId = null;
+let transitionId = null;
+let gearAngle = 0;
+let cartWheelAngle = 0;
+let lastHit = 0;
+
+const player = {
+    x: 70, y: 250, width: 28, height: 38, speed: 4
+};
+
+const keys = {};
+
+let crystals = [];
+let bonuses = [];
+let rocks = [];
+
+let speedItem = { x: 430, y: 200, taken: false };
+
+const cart = { x: 400, y: 425, speed: 2 };
+const machine = { x: 700, y: 170, width: 115, height: 130 };
+
+function updateHUD() {
+    levelDisplay.textContent = level;
+    scoreDisplay.textContent = score;
+    crystalDisplay.textContent = collected;
+    storedDisplay.textContent = stored;
+    remainingDisplay.textContent = Math.max(0, target - stored);
+    timeDisplay.textContent = time;
+}
+
+function createItems() {
+    crystals = [];
+    bonuses = [];
+    rocks = [];
+
+    for (let i = 0; i < target + 4; i++) {
+        crystals.push({
+            x: 170 + Math.random() * 470,
+            y: 70 + Math.random() * 320,
+            taken: false
+        });
+    }
+
+    bonuses.push({ x: 350, y: 65, taken: false });
+    bonuses.push({ x: 500, y: 330, taken: false });
+
+    rocks.push({ x: 250, y: 0, speed: 2 });
+    rocks.push({ x: 570, y: 0, speed: 2.5 });
+
+    speedItem = { x: 430, y: 200, taken: false };
+}
+
+function startGame(newLevel = 1) {
+    clearInterval(timerId);
+    clearTimeout(transitionId);
+    cancelAnimationFrame(animationId);
+
+    level = newLevel;
+
+    // UPDATED LEVEL TIME AND TARGET ONLY
+    target = level === 1 ? 4 : 7;
+    time = level === 1 ? 30 : 60;
+
+    collected = 0;
+    stored = 0;
+    player.x = 70;
+    player.y = 250;
+    player.speed = 4;
+
+    pumpActive = false;
+    processing = false;
+    speedBoost = 0;
+
+    running = true;
+    paused = false;
+    gameEnded = false;
+
+    cart.x = 400;
+    cart.speed = 2;
+
+    createItems();
+    updateHUD();
+
+    overlay.classList.add("hidden");
+    instructionPanel.classList.remove("show");
+    howToPlayBtn.classList.remove("hidden");
+    overlayBtn.textContent = "START GAME";
+    overlayBtn.onclick = null;
+
+    document.getElementById("pauseBtn").textContent = "PAUSE";
+
+    timerId = setInterval(() => {
+        if (!running || paused || gameEnded) return;
+
+        time--;
+        updateHUD();
+
+        if (time <= 0) endGame(false);
+    }, 1000);
+
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+// Fantasy Crystal Mine Background
+function drawGame() {
+    ctx.clearRect(0, 0, 900, 520);
+
+    const bg = ctx.createLinearGradient(0, 0, 0, 520);
+    bg.addColorStop(0, "#100d2c");
+    bg.addColorStop(0.5, "#172c50");
+    bg.addColorStop(1, "#091b30");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 900, 520);
+
+    const glow = ctx.createRadialGradient(450, 180, 10, 450, 180, 350);
+    glow.addColorStop(0, "rgba(76,170,255,0.24)");
+    glow.addColorStop(1, "rgba(10,10,50,0)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 900, 520);
+
+    ctx.fillStyle = "#172444";
+    ctx.beginPath();
+    ctx.moveTo(0, 270);
+    ctx.lineTo(100, 140);
+    ctx.lineTo(210, 260);
+    ctx.lineTo(330, 120);
+    ctx.lineTo(470, 260);
+    ctx.lineTo(610, 130);
+    ctx.lineTo(760, 260);
+    ctx.lineTo(850, 150);
+    ctx.lineTo(900, 240);
+    ctx.lineTo(900, 475);
+    ctx.lineTo(0, 475);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = "#202d51";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(900, 0);
+    ctx.lineTo(900, 100);
+    ctx.lineTo(790, 150);
+    ctx.lineTo(690, 100);
+    ctx.lineTo(570, 155);
+    ctx.lineTo(450, 95);
+    ctx.lineTo(330, 155);
+    ctx.lineTo(210, 100);
+    ctx.lineTo(90, 155);
+    ctx.lineTo(0, 100);
+    ctx.closePath();
+    ctx.fill();
+
+    const hanging = [
+        [80, 110], [230, 125], [390, 90],
+        [570, 125], [760, 105], [860, 140]
+    ];
+
+    hanging.forEach(([x, y], i) => {
+        ctx.save();
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = "#a45bff";
+        ctx.fillStyle = i % 2 === 0 ? "#8e5cff" : "#37dfff";
+        ctx.beginPath();
+        ctx.moveTo(x - 10, y);
+        ctx.lineTo(x, y + 42);
+        ctx.lineTo(x + 10, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    });
+
+    const water = ctx.createLinearGradient(0, 130, 0, 420);
+    water.addColorStop(0, "rgba(40,220,255,0.05)");
+    water.addColorStop(0.5, "rgba(40,220,255,0.38)");
+    water.addColorStop(1, "rgba(40,220,255,0.02)");
+    ctx.fillStyle = water;
+    ctx.fillRect(120, 145, 35, 290);
+    ctx.fillRect(745, 155, 25, 270);
+
+    ctx.strokeStyle = "rgba(130,245,255,0.45)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(125 + i * 7, 150);
+        ctx.lineTo(125 + i * 7, 420);
+        ctx.stroke();
+    }
+
+    const floor = ctx.createLinearGradient(0, 440, 0, 520);
+    floor.addColorStop(0, "#24385d");
+    floor.addColorStop(1, "#101c38");
+    ctx.fillStyle = floor;
+    ctx.fillRect(0, 440, 900, 80);
+    ctx.fillStyle = "rgba(74,190,255,0.13)";
+    ctx.fillRect(0, 440, 900, 8);
+
+    const decorations = [
+        [45, 380], [180, 425], [300, 390],
+        [480, 430], [650, 390], [820, 420]
+    ];
+
+    decorations.forEach(([x, y], i) => {
+        ctx.save();
+        ctx.shadowBlur = 22;
+        ctx.shadowColor = i % 2 === 0 ? "#30eaff" : "#b66cff";
+        ctx.fillStyle = i % 2 === 0 ? "#36dfff" : "#ad6cff";
+        ctx.beginPath();
+        ctx.moveTo(x, y - 30);
+        ctx.lineTo(x + 14, y);
+        ctx.lineTo(x + 5, y + 18);
+        ctx.lineTo(x - 8, y + 18);
+        ctx.lineTo(x - 14, y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+    });
+
+    for (let i = 0; i < 35; i++) {
+        const x = (i * 97 + 30) % 900;
+        const y = (i * 61 + 40) % 430;
+        ctx.fillStyle = i % 2 === 0
+            ? "rgba(75,225,255,0.7)"
+            : "rgba(190,120,255,0.7)";
+        ctx.beginPath();
+        ctx.arc(x, y, 2, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    crystals.forEach(c => {
+        if (!c.taken) drawCrystal(c.x, c.y);
+    });
+
+    bonuses.forEach(b => {
+        if (!b.taken) {
+            ctx.save();
+            ctx.shadowBlur = 20;
+            ctx.shadowColor = "#ffd700";
+            ctx.fillStyle = "#ffd700";
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+            ctx.fillStyle = "#111";
+            ctx.fillText("+", b.x - 4, b.y + 5);
+        }
+    });
+
+    // GREEN SPEED BOOST BALL
+    drawSpeedItem();
+
+    rocks.forEach(r => {
+        ctx.fillStyle = "#8798a3";
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    drawMachine();
+    drawCart();
+    drawPlayer();
+}
+
+function drawSpeedItem() {
+    if (speedItem.taken) return;
+
+    const bob = Math.sin(Date.now() / 180) * 5;
+    const x = speedItem.x;
+    const y = speedItem.y + bob;
+
+    ctx.save();
+
+    ctx.shadowColor = "#00FF00";
+    ctx.shadowBlur = 30;
+
+    ctx.beginPath();
+    ctx.arc(x, y, 25, 0, Math.PI * 2);
+    ctx.fillStyle = "#00FF00";
+    ctx.fill();
+
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(x, y, 19, 0, Math.PI * 2);
+    ctx.fillStyle = "#ADFF2F";
+    ctx.fill();
+
+    ctx.fillStyle = "#003300";
+    ctx.font = "bold 27px Arial";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("S", x, y);
+
+    ctx.restore();
+}
+
+function drawCrystal(x, y) {
+    ctx.save();
+    ctx.shadowBlur = 25;
+    ctx.shadowColor = "#ff0000";
+
+    const gradient = ctx.createLinearGradient(x - 12, y - 16, x + 12, y + 16);
+    gradient.addColorStop(0, "#ffffff");
+    gradient.addColorStop(0.3, "#ff5555");
+    gradient.addColorStop(0.7, "#ff0000");
+    gradient.addColorStop(1, "#8b0000");
+
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 17);
+    ctx.lineTo(x + 12, y - 5);
+    ctx.lineTo(x + 8, y + 13);
+    ctx.lineTo(x - 8, y + 13);
+    ctx.lineTo(x - 12, y - 5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = "#ffcccc";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawPlayer() {
+    ctx.fillStyle = "#e6a84c";
+    ctx.fillRect(player.x, player.y, player.width, player.height);
+    ctx.fillStyle = "#222";
+    ctx.fillRect(player.x + 5, player.y + 8, 5, 5);
+    ctx.fillRect(player.x + 18, player.y + 8, 5, 5);
+    ctx.fillStyle = "#f7d58a";
+    ctx.fillRect(player.x + 5, player.y - 5, 18, 7);
+}
+
+function drawMachine() {
+    ctx.fillStyle = "#172d3c";
+    ctx.fillRect(machine.x, machine.y, machine.width, machine.height);
+    ctx.strokeStyle = "#28dfff";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(machine.x, machine.y, machine.width, machine.height);
+    ctx.fillStyle = "#45dfff";
+    ctx.font = "12px Arial";
+    ctx.fillText("CRYSTAL", machine.x + 25, machine.y + 18);
+    ctx.strokeStyle = "#45dfff";
+    ctx.strokeRect(machine.x + 18, machine.y + 28, 78, 48);
+
+    if (processing) {
+        ctx.save();
+        ctx.fillStyle = "#20eaff";
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = "#20eaff";
+        ctx.fillRect(machine.x + 45, machine.y + 40, 25, 25);
+        ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(machine.x + 58, machine.y + 100);
+    ctx.rotate(gearAngle);
+    ctx.fillStyle = "#b4c5d0";
+    ctx.beginPath();
+    ctx.arc(0, 0, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#172d3c";
+    ctx.beginPath();
+    ctx.arc(0, 0, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.fillStyle = pumpActive ? "#32ff91" : "#888";
+    ctx.fillText(pumpActive ? "ON" : "OFF", machine.x + 48, machine.y + 125);
+}
+
+function drawCart() {
+    ctx.fillStyle = "#a66b28";
+    ctx.fillRect(cart.x, cart.y, 75, 30);
+
+    for (let i = 0; i < 2; i++) {
+        const wx = cart.x + 15 + i * 40;
+        ctx.save();
+        ctx.translate(wx, cart.y + 33);
+        ctx.rotate(cartWheelAngle);
+        ctx.strokeStyle = "#aaa";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, 0, 8, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-6, 0);
+        ctx.lineTo(6, 0);
+        ctx.moveTo(0, -6);
+        ctx.lineTo(0, 6);
+        ctx.stroke();
+        ctx.restore();
+    }
+}
+
+function updateGame() {
+    if (!running || paused || gameEnded) return;
+
+    const currentSpeed = speedBoost > 0 ? 8 : player.speed;
+
+    if (keys["ArrowLeft"] || keys["a"]) player.x -= currentSpeed;
+    if (keys["ArrowRight"] || keys["d"]) player.x += currentSpeed;
+    if (keys["ArrowUp"] || keys["w"]) player.y -= currentSpeed;
+    if (keys["ArrowDown"] || keys["s"]) player.y += currentSpeed;
+
+    player.x = Math.max(20, Math.min(850, player.x));
+    player.y = Math.max(30, Math.min(430, player.y));
+
+    if (speedBoost > 0) speedBoost--;
+
+    crystals.forEach(c => {
+        if (!c.taken &&
+            Math.abs(player.x - c.x) < 25 &&
+            Math.abs(player.y - c.y) < 25) {
+            c.taken = true;
+            collected++;
+            score += 10;
+            updateHUD();
+        }
+    });
+
+    bonuses.forEach(b => {
+        if (!b.taken &&
+            Math.abs(player.x - b.x) < 25 &&
+            Math.abs(player.y - b.y) < 25) {
+            b.taken = true;
+            score += 50;
+            speedBoost = 300;
+            updateHUD();
+        }
+    });
+
+    // Collect green S speed boost
+    if (!speedItem.taken &&
+        Math.abs(player.x - speedItem.x) < 30 &&
+        Math.abs(player.y - speedItem.y) < 30) {
+        speedItem.taken = true;
+        speedBoost = 300;
+        score += 25;
+        updateHUD();
+    }
+
+    rocks.forEach(r => {
+        r.y += r.speed;
+
+        if (r.y > 500) {
+            r.y = 0;
+            r.x = 100 + Math.random() * 650;
+        }
+
+        if (Math.abs(player.x - r.x) < 22 &&
+            Math.abs(player.y - r.y) < 22) {
+            time = Math.max(0, time - 5);
+            r.y = 0;
+            updateHUD();
+        }
+    });
+
+    cart.x += cart.speed;
+    if (cart.x > 800 || cart.x < 50) cart.speed *= -1;
+
+    cartWheelAngle += 0.1;
+    gearAngle += 0.04;
+
+    if (Math.abs(player.x - (cart.x + 35)) < 35 &&
+        Math.abs(player.y - cart.y) < 30) {
+        if (Date.now() - lastHit > 1000) {
+            time = Math.max(0, time - 3);
+            lastHit = Date.now();
+            updateHUD();
+        }
+    }
+
+    if (time <= 0) endGame(false);
+}
+
+function gameLoop() {
+    if (!running || paused || gameEnded) return;
+    updateGame();
+    drawGame();
+    animationId = requestAnimationFrame(gameLoop);
+}
+
+function nearMachine() {
+    const dx = player.x - (machine.x + 55);
+    const dy = player.y - (machine.y + 70);
+    return Math.sqrt(dx * dx + dy * dy) < 120;
+}
+
+function useMachine() {
+    if (!running || paused || gameEnded) return;
+    if (!nearMachine()) return;
+
+    if (!pumpActive) {
+        pumpActive = true;
+        return;
+    }
+
+    if (collected > 0 && !processing) {
+        processing = true;
+
+        setTimeout(() => {
+            if (!running || gameEnded) {
+                processing = false;
+                return;
+            }
+
+            collected--;
+            stored++;
+            score += 20;
+            processing = false;
+            updateHUD();
+
+            if (stored >= target) endGame(true);
+        }, 1400);
+    }
+}
+
+function endGame(won) {
+    if (gameEnded) return;
+
+    gameEnded = true;
+    running = false;
+
+    clearInterval(timerId);
+    cancelAnimationFrame(animationId);
+
+    overlay.classList.remove("hidden");
+    instructionPanel.classList.remove("show");
+    howToPlayBtn.classList.add("hidden");
+
+    if (won && level === 1) {
+        overlayTitle.textContent = "🎉 LEVEL 1 COMPLETED!";
+        overlayMessage.textContent = "Great job! Level 2 starts in 3 seconds.";
+        overlayBtn.textContent = "PLEASE WAIT...";
+
+        transitionId = setTimeout(() => startGame(2), 3000);
+
+    } else if (won) {
+        overlayTitle.textContent = "🏆 MISSION COMPLETED!";
+        overlayMessage.textContent = "You completed all levels! Final Score: " + score;
+        overlayBtn.textContent = "PLAY AGAIN";
+
+        overlayBtn.onclick = () => {
+            score = 0;
+            startGame(1);
+        };
+
+    } else {
+        overlayTitle.textContent = "💥 GAME OVER";
+        overlayMessage.textContent = "Time is over! Your score: " + score;
+        overlayBtn.textContent = "TRY AGAIN";
+
+        overlayBtn.onclick = () => {
+            score = 0;
+            startGame(1);
+        };
+    }
+}
+
+howToPlayBtn.addEventListener("click", () => {
+    instructionPanel.classList.toggle("show");
+    howToPlayBtn.textContent =
+        instructionPanel.classList.contains("show")
+        ? "📘 HOW TO PLAY ▲"
+        : "📘 HOW TO PLAY ▼";
+});
+
+overlayBtn.addEventListener("click", () => {
+    if (!running && !gameEnded) {
+        score = 0;
+        startGame(1);
+    }
+});
+
+document.getElementById("pauseBtn").addEventListener("click", () => {
+    if (!running || gameEnded) return;
+
+    paused = !paused;
+    document.getElementById("pauseBtn").textContent =
+        paused ? "RESUME" : "PAUSE";
+
+    if (paused) {
+        cancelAnimationFrame(animationId);
+        drawGame();
+    } else {
+        animationId = requestAnimationFrame(gameLoop);
+    }
+});
+
+document.getElementById("restartBtn").addEventListener("click", () => {
+    score = 0;
+    startGame(1);
+});
+
+document.addEventListener("keydown", e => {
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    keys[key] = true;
+
+    if (key === "e" && !e.repeat) useMachine();
+});
+
+document.addEventListener("keyup", e => {
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    keys[key] = false;
+});
+
+drawGame();
+updateHUD();
+</script>
+
 </body>
 </html>

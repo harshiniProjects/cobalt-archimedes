@@ -1,185 +1,265 @@
 
 * {
-  box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
-
 body {
-  margin: 0;
-  min-height: 100vh;
-  background: #071522;
-  color: #e8f5ff;
-  font-family: Arial, sans-serif;
-  text-align: center;
-}
-
-.game-container {
-  width: 95%;
-  max-width: 950px;
-  margin: 25px auto;
+    margin: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(ellipse at 50% 100%, #17435b 0%, transparent 55%),
+        radial-gradient(ellipse at 15% 20%, #12344a 0%, transparent 40%),
+        radial-gradient(ellipse at 85% 30%, #102c43 0%, transparent 40%),
+        linear-gradient(180deg, #020914, #071c2b 55%, #102c3a);
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
 }
 
 h1 {
-  color: #55d6ff;
-  letter-spacing: 3px;
-}
-
-.screen {
-  background: #10283b;
-  border: 2px solid #236080;
-  border-radius: 12px;
-  padding: 20px;
-  margin-top: 20px;
-}
-
-.hidden {
-  display: none;
-}
-
-button {
-  background: #087ca7;
-  color: white;
-  border: none;
-  padding: 12px 22px;
-  margin: 8px;
-  border-radius: 7px;
-  cursor: pointer;
-  font-weight: bold;
-}
-
-button:hover {
-  background: #09a6d5;
-}
-
-button:disabled {
-  background: #52616b;
-  cursor: not-allowed;
-}
-
-.hud {
-  display: flex;
-  justify-content: space-around;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px;
-  background: #071522;
-  border-radius: 8px;
-}
-
-.progress-area {
-  height: 12px;
-  background: #263b4a;
-  margin: 12px 0;
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-#progressBar {
-  width: 0%;
-  height: 100%;
-  background: #25d9ff;
-  transition: width 0.2s;
+    color: #55eaff;
+    letter-spacing: 3px;
+    text-shadow: 0 0 10px #00cfff, 0 0 25px #0088cc;
 }
 
 canvas {
-  display: block;
-  width: 100%;
-  max-width: 800px;
-  margin: auto;
-  background: #172b37;
-  border: 3px solid #527487;
-  border-radius: 8px;
-}
-
-#message {
-  color: #70e5ff;
-  font-weight: bold;
-}
-
-.controls {
-  color: #b8cbd8;
-  font-size: 14px;
-}
-.challenge-box {
-    background: #173647;
-    color: white;
-    padding: 12px;
-    border-radius: 10px;
-    margin: 10px 0;
-}
-
-.challenge-track {
     width: 100%;
-    height: 10px;
-    background: #344c5a;
-    border-radius: 10px;
+    background:
+        radial-gradient(ellipse at 50% 80%, #24516a 0%, transparent 65%),
+        linear-gradient(180deg, #071522, #102c3c 65%, #183c4b);
+    border: 2px solid #39cfff;
+    border-radius: 14px;
+    display: block;
+    box-shadow: 0 0 18px rgba(0, 200, 255, 0.35);
+}
+
+
+.container {
+    max-width: 1000px;
+    margin: auto;
+    text-align: center;
+}
+
+header h1 {
+    color: #35d9ff;
+    letter-spacing: 3px;
+    margin: 12px 0;
+    text-shadow: 0 0 15px #008cff;
+}
+
+header p {
+    color: #a8cbdc;
+    margin-bottom: 22px;
+    font-size: 13px;
+}
+
+.hud {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px;
+    background: #10283d;
+    border: 1px solid #167ca3;
+    border-radius: 12px;
+    margin-bottom: 18px;
+}
+
+.hud div {
+    color: #a9d8e8;
+    font-size: 12px;
+}
+
+.hud strong {
+    display: block;
+    color: #45dcff;
+    font-size: 20px;
+    margin-top: 5px;
+}
+
+.progress-area {
+    text-align: left;
+    margin-bottom: 16px;
+}
+
+.progress-label {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 7px;
+    color: #b9ddeb;
+    font-size: 13px;
+}
+
+.progress-track {
+    height: 13px;
+    background: #20384b;
+    border-radius: 20px;
     overflow: hidden;
 }
 
-#challengeProgress {
-    width: 0%;
+#progressBar {
     height: 100%;
-    background: #18c9ff;
+    width: 0%;
+    background: linear-gradient(90deg, #00a9e8, #65f2ff);
+    border-radius: 20px;
     transition: width 0.3s;
 }
-.achievement-box {
-    background: #173647;
-    color: white;
-    padding: 12px;
-    border-radius: 10px;
-    margin: 10px 0;
-    font-size: 14px;
-}
 
-.achievement-box h3 {
-    color: #ffd700;
-    margin-top: 0;
-}
-
-.achievement-box p {
-    margin: 8px 0;
-}
-#gameScreen {
-    position: relative;
-}
-
-.end-game-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 100;
-    background: rgba(0, 0, 0, 0.88);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 15px;
-    text-align: center;
+.game-frame {
+    width: 100%;
+    border: 3px solid #1689b5;
     border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 0 22px #087da8;
 }
 
-.end-game-overlay.hidden {
+canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    background: #102337;
+}
+
+.message {
     display: none;
 }
 
-.end-game-overlay h2 {
-    color: #ffd700;
-    font-size: 32px;
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 18px;
 }
 
-.end-game-overlay p {
+button {
+    background: #009fce;
     color: white;
-    font-size: 18px;
-}
-
-.end-game-overlay button {
-    padding: 12px 25px;
     border: none;
     border-radius: 8px;
-    background: #1686c5;
-    color: white;
+    padding: 12px 24px;
     font-weight: bold;
+    font-size: 14px;
     cursor: pointer;
+    transition: 0.2s;
 }
 
-.end-game-overlay button:hover {
-    background: #0d5f91;
+button:hover {
+    background: #007ba5;
+    transform: translateY(-2px);
+}
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.88);
+}
+
+.overlay.hidden {
+    display: none;
+}
+
+.overlay-box {
+    width: min(95%, 550px);
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 28px;
+    background: #10283d;
+    border: 2px solid #35d9ff;
+    border-radius: 15px;
+    text-align: center;
+    box-shadow: 0 0 25px #007da8;
+}
+
+.overlay-box h2 {
+    color: #45dcff;
+    margin-bottom: 12px;
+}
+
+.overlay-box > p {
+    color: #d1e8f2;
+    line-height: 1.6;
+    margin-bottom: 15px;
+}
+
+.overlay-box h3 {
+    color: #45dcff;
+    margin: 15px 0 10px;
+    text-align: left;
+}
+
+.instruction-content {
+    background: #071b2c;
+    border: 1px solid #1c6685;
+    border-radius: 10px;
+    padding: 13px;
+    text-align: left;
+}
+
+.instruction-content p {
+    color: #d6eaf4;
+    font-size: 13px;
+    line-height: 1.9;
+}
+
+.mission-box {
+    background: #102f43;
+    border: 1px solid #35bce5;
+    border-radius: 10px;
+    padding: 12px;
+    margin: 14px 0 20px;
+    text-align: left;
+}
+
+.mission-box p {
+    color: #d6eaf4;
+    font-size: 13px;
+    line-height: 1.9;
+}
+
+#overlayBtn {
+    min-width: 180px;
+    background: linear-gradient(90deg, #008fc4, #13c9e9);
+}
+
+@media (max-width: 650px) {
+    body {
+        padding: 10px;
+    }
+
+    .hud {
+        gap: 16px;
+    }
+
+    .overlay-box {
+        padding: 18px;
+    }
+
+    .instruction-content p,
+    .mission-box p {
+        font-size: 12px;
+    }
+}
+
+#howToPlayBtn {
+    width: 100%;
+    margin: 12px 0;
+    background: #123c55;
+    border: 1px solid #35d9ff;
+    color: #45dcff;
+}
+
+#instructionPanel {
+    text-align: left;
+    margin-bottom: 15px;
+}
+
+#instructionPanel.hidden {
+    display: none;
 }
