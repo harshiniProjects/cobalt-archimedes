@@ -1295,7 +1295,7 @@ function transferWater() {
 
     if (transferredWater === maxWater) {
         completeLevel();
-    }
+    }   
 }
 
 // E KEY
@@ -1308,6 +1308,8 @@ function handleEKey() {
 }
 
 // COMPLETE LEVEL
+
+// PHASE 23 - AUTOMATIC LEVEL UNLOCK
 function completeLevel() {
     setGameState(GAME_STATES.LEVEL_COMPLETED);
     cancelAnimationFrame(animationId);
@@ -1319,20 +1321,39 @@ function completeLevel() {
             "cobaltLevel2Unlocked",
             "true"
         );
+
+        messageDisplay.textContent =
+            "LEVEL 1 COMPLETED! LEVEL 2 STARTING...";
+
+        document.getElementById("finalScore").textContent =
+            score;
+
+        gameScreen.classList.add("hidden");
+        completeScreen.classList.remove("hidden");
+
+        animateScreen(completeScreen);
+
+        // Automatically start Level 2 after 2 seconds
+        setTimeout(() => {
+            startGame(2);
+        }, 2000);
+
+    } else {
+        messageDisplay.textContent =
+            "CONGRATULATIONS! ALL LEVELS COMPLETED!";
+
+        document.getElementById("finalScore").textContent =
+            score;
+
+        gameScreen.classList.add("hidden");
+        completeScreen.classList.remove("hidden");
+
+        animateScreen(completeScreen);
     }
-
-    document.getElementById("finalScore").textContent =
-        score;
-
-    gameScreen.classList.add("hidden");
-    completeScreen.classList.remove("hidden");
 
     document.getElementById("playLevel2Btn").disabled =
         !level2Unlocked;
-
-    animateScreen(completeScreen);
 }
-
 // GAME LOOP
 function gameLoop(timestamp = 0) {
     if (!gameRunning) return;
